@@ -23,4 +23,7 @@ call pm2 list
 
 echo.
 echo Listo. Revisa arriba que comisiones-api, comisiones-web y comisiones-web-3001 esten "online".
+REM Si lo ejecuta la tarea de inicio (argumento /auto), no esperar tecla
+if /I "%~1"=="/auto" goto fin
 pause
+:fin
