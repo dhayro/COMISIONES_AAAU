@@ -5548,7 +5548,8 @@ function EmisionFormatos() {
     let enPlazo = 0;
     let vencidas = 0;
     let rendidas = 0;
-    comisiones.forEach((o) => {
+    // Los formatos directos también cuentan en los indicadores (se tratan como filas de la tabla)
+    [...comisiones, ...formatosDirectos.map(formatoADirectoFila)].forEach((o) => {
       if (!o.tiene_formato) pendientesEmision += 1;
       const c = clasificarRendicion(o);
       if (c.tipo === 'VENCIDO') vencidas += 1;
