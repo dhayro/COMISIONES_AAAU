@@ -28,9 +28,11 @@ const { borderWidth, borderColor } = borders;
 const dialogContent = {
   styleOverrides: {
     root: {
-      padding: pxToRem(16),
+      padding: `${pxToRem(16)} ${pxToRem(16)} ${pxToRem(16)}`,
+      paddingTop: `${pxToRem(16)} !important`,
       fontSize: size.md,
       color: text.main,
+      scrollPaddingTop: pxToRem(32),
     },
 
     dividers: {

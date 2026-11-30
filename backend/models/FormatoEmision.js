@@ -1,6 +1,6 @@
 const logger = require('../shared/logger');
 const { pool } = require('../config/database');
-const { recalcularDetalles } = require('../shared/presupuesto');
+const { recalcularDetalles, detallesDeFormato } = require('../shared/presupuesto');
 
 // 🆕 Función auxiliar para convertir fechas a hora de Lima (UTC-5)
 const convertirAHoraLima = (fecha) => {
@@ -297,6 +297,8 @@ class FormatoEmision {
       
       const [result] = await (conn || pool).query(query, valores);
       logger.info(`✅ Filas afectadas: ${result.affectedRows}`);
+      // Cualquier cambio (estado, monto, etc.) recalcula el utilizado de las partidas del CCP
+      await recalcularDetalles(await detallesDeFormato(id, conn || pool), conn || pool);
       return result.affectedRows > 0;
     } catch (error) {
       throw new Error(`Error al actualizar formato: ${error.message}`);

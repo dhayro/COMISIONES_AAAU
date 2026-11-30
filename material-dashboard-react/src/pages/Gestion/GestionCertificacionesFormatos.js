@@ -872,7 +872,7 @@ const GestionCertificacionesFormatos = () => {
         <DialogTitle>
           ✏️ Editar Formato - {selectedFormato?.numero_documento}
         </DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
+        <DialogContent sx={{ pt: 4 }}>
           {selectedFormato && (
             <>
               {/* Información del formato */}

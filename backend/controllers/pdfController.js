@@ -1106,10 +1106,11 @@ function extractDetails(text) {
   // Patrón de monto: requiere EXACTAMENTE 2 decimales (ej: 600.00, 4,900.00, 800.00)
   // Nota: Sin lookahead para permitir capturar incluso el último detalle antes de TOTAL
   
-  const detailPattern = /(\d+\.\d+(?:\.\s*\d+|\s+\d+)*)\s+([A-Z][A-Z\s,\-\']+?)\s+((?:\d{1,3}(?:,\d{3})*|\d+)\.\d{2})/g;
+  // Monto con signo opcional: las REBAJAS vienen con signo menos y restan al acumular
+  const detailPattern = /(\d+\.\d+(?:\.\s*\d+|\s+\d+)*)\s+([A-Z][A-Z\s,\-\']+?)\s+(-?(?:\d{1,3}(?:,\d{3})*|\d+)\.\d{2})/g;
   
   let match;
-  const processedPartidas = new Set(); // Evitar duplicados
+  const processedPartidas = new Map(); // partida -> detalle (las repetidas se suman: original + ampliación)
   
   while ((match = detailPattern.exec(text)) !== null) {
     const [, codigo, descripcion, monto] = match;
@@ -1150,16 +1151,21 @@ function extractDetails(text) {
     // 2. Descripción tiene longitud razonable
     // 3. No es un duplicado
     // 4. La partida_db tiene exactamente 12 caracteres
-    if (montoValue > 0 && descripcion.length > 3 && !processedPartidas.has(partida_db) && partida_db.length === 12) {
-      processedPartidas.add(partida_db);
-      
-      details.push({
-        codigo_pdf: codigo.trim(),
-        partida_db: partida_db,
-        partida_completa: codigoNormalized, // Mostrar también el código completo normalizado
-        descripcion: descripcion.trim(),
-        monto: montoValue
-      });
+    if (montoValue !== 0 && descripcion.length > 3 && partida_db.length === 12) {
+      if (processedPartidas.has(partida_db)) {
+        // Partida repetida (ej. bloque de ampliación): se suma al monto ya leído
+        processedPartidas.get(partida_db).monto += montoValue;
+      } else {
+        const detalle = {
+          codigo_pdf: codigo.trim(),
+          partida_db: partida_db,
+          partida_completa: codigoNormalized,
+          descripcion: descripcion.trim(),
+          monto: montoValue
+        };
+        processedPartidas.set(partida_db, detalle);
+        details.push(detalle);
+      }
     }
   }
   

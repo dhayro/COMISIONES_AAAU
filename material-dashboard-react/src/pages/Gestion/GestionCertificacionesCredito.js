@@ -99,6 +99,17 @@ function GestionCertificacionesCredito() {
   const [pdfNombreActual, setPdfNombreActual] = useState(null);  // 🆕 Nombre del PDF actual
   const [pdfUrlSegura, setPdfUrlSegura] = useState(null);
   const [certificacionVer, setCertificacionVer] = useState(null);
+  const [versiones, setVersiones] = useState([]);
+  // Historial (antecedentes) de la certificación abierta en el detalle
+  useEffect(() => {
+    if (!certificacionVer?.id) {
+      setVersiones([]);
+      return;
+    }
+    api.request(`/certificaciones-credito/${certificacionVer.id}/versiones`)
+      .then((r) => setVersiones(Array.isArray(r) ? r : []))
+      .catch(() => setVersiones([]));
+  }, [certificacionVer?.id]);
   const [openFormatosDialog, setOpenFormatosDialog] = useState(false);
   const [formatosCertificacion, setFormatosCertificacion] = useState([]);
   const [formatosNumeroCertificacion, setFormatosNumeroCertificacion] = useState('');
@@ -353,7 +364,19 @@ function GestionCertificacionesCredito() {
       // Intentar crear, si duplicado entonces actualizar existente
       try {
         const certificacionRes = await api.crearCertificacionCredito(certificacionData);
+        // Mismos datos: no hay cambios, no se sube el PDF ni se crea antecedente
+        if (certificacionRes.sin_cambios) {
+          setOpenPdfDialog(false);
+          setLoading(false);
+          Swal.fire({
+            icon: 'info',
+            title: 'Mismo formato',
+            text: 'La certificación ya tiene estos mismos datos. No hubo cambios.',
+          });
+          return;
+        }
         certificacionId = certificacionRes.id;
+        if (certificacionRes.actualizada) esActualizacion = true; // Ampliación: se reemplazó la certificación
       } catch (err) {
         // Si es error 409 (duplicado), obtener ID y actualizar
         if (err.response?.status === 409) {
@@ -389,7 +412,7 @@ function GestionCertificacionesCredito() {
           
           console.log('📤 Enviando PDF al backend...');
           const token = localStorage.getItem('authToken');
-          const pdfResponse = await fetch('http://localhost:5000/api/pdf/guardar-certificacion-pdf', {
+          const pdfResponse = await fetch(`${API_BASE_URL}/pdf/guardar-certificacion-pdf`, {
             method: 'POST',
             body: pdfFormData,
             headers: {
@@ -494,7 +517,7 @@ function GestionCertificacionesCredito() {
           try {
             // Enviar la ruta del PDF al backend para procesarlo
             const token = localStorage.getItem('authToken');
-            const response = await fetch('http://localhost:5000/api/pdf/extract-certification', {
+            const response = await fetch(`${API_BASE_URL}/pdf/extract-certification`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -881,6 +904,21 @@ function GestionCertificacionesCredito() {
     });
   };
 
+  // Abre el PDF antiguo de una versión anterior (conservado en disco)
+  const verPdfVersion = async (version) => {
+    try {
+      const token = localStorage.getItem('authToken');
+      const r = await fetch(`${API_BASE_URL}/certificaciones-credito/versiones/${version.id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const blob = await r.blob();
+      window.open(URL.createObjectURL(blob), '_blank');
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: 'No se pudo abrir el PDF', text: e.message });
+    }
+  };
+
   const handleVerPdf = async (certificacion) => {
     if (!certificacion.tiene_pdf) {
       Swal.fire({
@@ -895,7 +933,7 @@ function GestionCertificacionesCredito() {
       // Descargar PDF desde el servidor
       const token = localStorage.getItem('authToken');
       const response = await fetch(
-        `http://localhost:5000/api/pdf/descargar-certificacion/${certificacion.id}`,
+        `${API_BASE_URL}/pdf/descargar-certificacion/${certificacion.id}`,
         {
           headers: {
             'Authorization': `Bearer ${token}`
@@ -1178,6 +1216,34 @@ function GestionCertificacionesCredito() {
             />
           </DatoVer>
           <DatoVer etiqueta="Documento PDF">{c.tiene_pdf ? 'Disponible (botón Ver PDF)' : 'Sin PDF'}</DatoVer>
+        </SeccionVer>
+        <SeccionVer numero="06" titulo="Historial de versiones">
+          {versiones.length === 0 ? (
+            <MDTypography variant="caption" color="text" display="block">
+              Sin antecedentes: esta certificación no ha sido ampliada.
+            </MDTypography>
+          ) : (
+            versiones.map((v) => (
+              <MDBox key={v.id} mb={1.5} pb={1.5} sx={{ borderBottom: '1px solid #e8eaed' }}>
+                <MDTypography variant="button" fontWeight="bold" display="block">
+                  Antecedente #{v.numero_version}
+                </MDTypography>
+                <MDTypography variant="caption" color="text" display="block">
+                  Reemplazado el {new Date(v.reemplazada_at).toLocaleDateString('es-PE')} · Monto: {montoPeru(v.monto_certificado)} · Mes: {v.mes || '-'} · Documento: {v.numero_documento || '-'}
+                </MDTypography>
+                {(v.detalles_json || []).map((d, i) => (
+                  <MDTypography key={i} variant="caption" display="block">
+                    {d.partida || '-'} {d.clasificador_nombre ? `· ${d.clasificador_nombre}` : ''}: {montoPeru(d.monto)}
+                  </MDTypography>
+                ))}
+                {v.tiene_pdf && (
+                  <MDButton size="small" variant="outlined" color="info" sx={{ mt: 1 }} onClick={() => verPdfVersion(v)}>
+                    Ver PDF antiguo
+                  </MDButton>
+                )}
+              </MDBox>
+            ))
+          )}
         </SeccionVer>
       </>
     );
@@ -1818,7 +1884,7 @@ function GestionCertificacionesCredito() {
             </MDTypography>
           )}
         </DialogTitle>
-        <DialogContent dividers sx={{ pt: 2, pb: 2, px: 2, overflow: 'auto' }}>
+        <DialogContent dividers sx={{ pt: 4, pb: 2, px: 2, overflow: 'auto' }}>
           {formatosLoading ? (
             <MDBox display="flex" justifyContent="center" py={4}>
               <CircularProgress />
@@ -1843,6 +1909,7 @@ function GestionCertificacionesCredito() {
                 entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                 showTotalEntries
                 noEndBorder
+                vistaMovil
               />
               <MDBox
                 display="flex"
@@ -1902,7 +1969,7 @@ function GestionCertificacionesCredito() {
             </MDTypography>
           )}
         </DialogTitle>
-        <DialogContent dividers sx={{ pt: 2, pb: 2, px: 2, overflow: 'auto' }}>
+        <DialogContent dividers sx={{ pt: 4, pb: 2, px: 2, overflow: 'auto' }}>
           {formatoSeleccionado && (
             <Card
               sx={{
@@ -1918,6 +1985,7 @@ function GestionCertificacionesCredito() {
                 entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                 showTotalEntries
                 noEndBorder
+                vistaMovil
               />
               <MDBox
                 display="flex"
@@ -2190,7 +2258,7 @@ function GestionCertificacionesCredito() {
                             borderTop: isTotal ? '2px solid #667eea' : 'none',
                           }}
                         >
-                          S/. {valor.toLocaleString('es-ES', {
+                          S/. {valor.toLocaleString('es-PE', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -2224,7 +2292,7 @@ function GestionCertificacionesCredito() {
                             borderTop: isTotal ? '2px solid #667eea' : 'none',
                           }}
                         >
-                          S/. {valor.toLocaleString('es-ES', {
+                          S/. {valor.toLocaleString('es-PE', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -2266,7 +2334,7 @@ function GestionCertificacionesCredito() {
                             borderTop: isTotal ? '2px solid #667eea' : 'none',
                           }}
                         >
-                          S/. {saldoDisponible.toLocaleString('es-ES', {
+                          S/. {saldoDisponible.toLocaleString('es-PE', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -2323,6 +2391,7 @@ function GestionCertificacionesCredito() {
                     entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                     showTotalEntries
                     noEndBorder
+                    vistaMovil
                   />
                 </Card>
               );

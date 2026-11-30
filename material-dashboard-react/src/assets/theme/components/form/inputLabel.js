@@ -25,14 +25,14 @@ const inputLabel = {
     root: {
       fontSize: size.sm,
       color: text.main,
-      lineHeight: 0.9,
+      lineHeight: 1.4375,
 
       '&.Mui-focused': {
         color: info.main,
       },
 
       '&.MuiInputLabel-shrink': {
-        lineHeight: 1.5,
+        lineHeight: 1.4375,
         fontSize: size.md,
 
         '~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend': {
@@ -43,10 +43,10 @@ const inputLabel = {
 
     sizeSmall: {
       fontSize: size.xs,
-      lineHeight: 1.625,
+      lineHeight: 1.4375,
 
       '&.MuiInputLabel-shrink': {
-        lineHeight: 1.6,
+        lineHeight: 1.4375,
         fontSize: size.sm,
 
         '~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend': {

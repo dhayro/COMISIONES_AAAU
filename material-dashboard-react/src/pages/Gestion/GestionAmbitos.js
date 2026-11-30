@@ -430,7 +430,7 @@ function GestionAmbitos() {
           <DialogTitle>
             {editingId ? 'Editar Ámbito' : selectedAAA ? 'Nuevo ALA' : 'Nuevo AAA'}
           </DialogTitle>
-          <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <DialogContent sx={{ pt: 4, pb: 2 }}>
             {error && (
               <Alert severity="error" sx={{ mb: 2 }}>
                 {error}

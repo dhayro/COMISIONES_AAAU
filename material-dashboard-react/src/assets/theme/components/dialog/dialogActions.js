@@ -19,7 +19,12 @@ import pxToRem from 'assets/theme/functions/pxToRem';
 const dialogActions = {
   styleOverrides: {
     root: {
-      padding: pxToRem(16),
+      padding: `${pxToRem(16)} ${pxToRem(24)}`,
+      borderTop: '1px solid #e0e0e0',
+      gap: pxToRem(8),
+      backgroundColor: '#fafafa',
+      '& > :only-child': { marginLeft: 'auto' },
+      '& > :not(:only-child):first-of-type': { marginRight: 'auto' },
     },
   },
 };

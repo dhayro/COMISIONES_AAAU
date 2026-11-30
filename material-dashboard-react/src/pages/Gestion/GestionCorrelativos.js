@@ -396,7 +396,7 @@ function GestionCorrelativos() {
         <DialogTitle>
           {editingId ? 'Editar Control de Correlativo' : 'Crear Nuevo Control de Correlativo'}
         </DialogTitle>
-        <DialogContent sx={{ mt: 2 }}>
+        <DialogContent sx={{ pt: 4, pb: 2 }}>
           <Autocomplete
             options={usuarios}
             getOptionLabel={(option) =>

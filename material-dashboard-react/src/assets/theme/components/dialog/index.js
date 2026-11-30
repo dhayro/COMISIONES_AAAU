@@ -25,6 +25,7 @@ const dialog = {
     paper: {
       borderRadius: borderRadius.lg,
       boxShadow: xxl,
+      maxHeight: '90vh',
     },
 
     paperFullScreen: {

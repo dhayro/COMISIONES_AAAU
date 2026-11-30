@@ -1,8 +1,29 @@
 const logger = require('../shared/logger');
+const { archivarVersion, guardarDetallesAmpliacion } = require('../services/versionesCertificacion');
 const CertificacionCredito = require('../models/CertificacionCredito');
 const { respuestaError500 } = require('../shared/errores');
 
 // ========== CERTIFICACIONES PRINCIPALES ==========
+
+// true si las partidas (partida → monto) de la certificación son iguales a las del PDF
+async function detallesIguales(pool, certificacionId, detallesRaw) {
+  const [actuales] = await pool.query(
+    `SELECT cl.partida, dcc.monto FROM detalles_certificacion_credito dcc
+     JOIN clasificadores cl ON cl.id = dcc.clasificador_id
+     WHERE dcc.certificacion_credito_id = ?`,
+    [certificacionId]
+  );
+  const mapActual = new Map(actuales.map(r => [r.partida, Math.round(parseFloat(r.monto) * 100)]));
+  const mapNuevo = new Map();
+  for (const d of Array.isArray(detallesRaw) ? detallesRaw : []) {
+    mapNuevo.set(d.partida_db, (mapNuevo.get(d.partida_db) || 0) + Math.round(Number(d.monto) * 100));
+  }
+  if (mapActual.size !== mapNuevo.size) return false;
+  for (const [partida, centimos] of mapNuevo) {
+    if (mapActual.get(partida) !== centimos) return false;
+  }
+  return true;
+}
 
 exports.crear = async (req, res) => {
   try {
@@ -13,8 +34,31 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ error: 'Faltan campos obligatorios' });
     }
 
-    // Verificar si ya existe una certificación con la misma nota, mes y numero_documento
     const { pool } = require('../config/database');
+
+    // Si ya existe la misma nota, es una AMPLIACIÓN: se reemplaza el contenido y se guarda antecedente
+    const [porNota] = await pool.query('SELECT * FROM certificaciones_credito WHERE nota = ? LIMIT 1', [nota]);
+    if (porNota.length > 0) {
+      const actual = porNota[0];
+      const esMismoDocumento =
+        actual.mes === mes &&
+        actual.numero_documento === numero_documento &&
+        parseFloat(actual.monto_certificado) === parseFloat(monto_certificado || 0) &&
+        (await detallesIguales(pool, actual.id, detalles_raw));
+      // Mismos datos y mismas partidas: no hay cambio, no se crea antecedente
+      if (esMismoDocumento) {
+        return res.status(200).json({
+          id: actual.id,
+          sin_cambios: true,
+          actualizada: false,
+          message: 'La certificación ya tiene estos mismos datos (mismo formato). No hubo cambios.'
+        });
+      }
+      // Datos distintos: se reemplaza y se guarda el antecedente
+      return await reemplazarPorAmpliacion({ req, res, pool, actual, usuario_id, body: req.body });
+    }
+
+    // Verificar si ya existe una certificación con la misma nota, mes y numero_documento
     const [existentes] = await pool.query(
       'SELECT id FROM certificaciones_credito WHERE nota = ? AND mes = ? AND numero_documento = ? LIMIT 1',
       [nota, mes, numero_documento]
@@ -322,6 +366,100 @@ exports.obtenerTotalMonto = async (req, res) => {
     const { certificacion_credito_id } = req.params;
     const total = await CertificacionCredito.obtenerTotalMonto(certificacion_credito_id);
     res.json({ total });
+  } catch (error) {
+    res.status(500).json(respuestaError500(error));
+  }
+};
+
+// Reemplaza una certificación existente por su ampliación: guarda la versión anterior y actualiza la fila
+async function reemplazarPorAmpliacion({ req, res, pool, actual, usuario_id, body }) {
+  const { mes, fecha_aprobacion, fecha_documento, estado_certificacion, tipo_documento, numero_documento, justificacion, meta_id, fuente_financiamiento_id, monto_certificado, detalles_raw } = body;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const version = await archivarVersion(conn, actual, usuario_id);
+
+    await conn.query(
+      `UPDATE certificaciones_credito
+         SET mes = ?, fecha_aprobacion = ?, fecha_documento = ?, estado_certificacion = ?,
+             tipo_documento = ?, numero_documento = ?, justificacion = ?,
+             meta_id = COALESCE(?, meta_id), fuente_financiamiento_id = COALESCE(?, fuente_financiamiento_id),
+             monto_certificado = ?
+       WHERE id = ?`,
+      [
+        mes, fecha_aprobacion || null, fecha_documento || null, estado_certificacion || 'PENDIENTE',
+        tipo_documento, numero_documento, justificacion || null,
+        meta_id || null, fuente_financiamiento_id || null,
+        parseFloat(monto_certificado) || 0, actual.id,
+      ]
+    );
+
+    let detalles_guardados = 0;
+    if (Array.isArray(detalles_raw) && detalles_raw.length > 0) {
+      detalles_guardados = await guardarDetallesAmpliacion(conn, actual.id, detalles_raw);
+    }
+
+    await conn.commit();
+    logger.info(`✅ Certificación ${actual.id} actualizada por ampliación (antecedente #${version.numero_version})`);
+
+    return res.status(200).json({
+      id: actual.id,
+      actualizada: true,
+      message: 'Certificación actualizada por ampliación. La versión anterior quedó en el historial.',
+      version_anterior_id: version.id,
+      numero_version_anterior: version.numero_version,
+      detalles_guardados,
+    });
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+// Historial de versiones (antecedentes) de una certificación
+exports.listarVersiones = async (req, res) => {
+  try {
+    const { pool } = require('../config/database');
+    const [rows] = await pool.query(
+      `SELECT id, numero_version, nota, mes, fecha_aprobacion, fecha_documento, estado_certificacion,
+              tipo_documento, numero_documento, justificacion, monto_certificado,
+              nombre_archivo_pdf, (ruta_archivo_pdf IS NOT NULL) AS tiene_pdf,
+              detalles_json, reemplazada_at
+         FROM certificaciones_credito_versiones
+        WHERE certificacion_credito_id = ?
+        ORDER BY numero_version DESC`,
+      [req.params.id]
+    );
+    res.json(rows.map((r) => ({
+      ...r,
+      detalles_json: typeof r.detalles_json === 'string' ? JSON.parse(r.detalles_json) : r.detalles_json,
+    })));
+  } catch (error) {
+    res.status(500).json(respuestaError500(error));
+  }
+};
+
+// PDF de una versión anterior
+exports.descargarVersionPdf = async (req, res) => {
+  try {
+    const path = require('path');
+    const fs = require('fs');
+    const { pool } = require('../config/database');
+    const [rows] = await pool.query(
+      'SELECT ruta_archivo_pdf, nombre_archivo_pdf FROM certificaciones_credito_versiones WHERE id = ?',
+      [req.params.versionId]
+    );
+    if (rows.length === 0 || !rows[0].ruta_archivo_pdf) {
+      return res.status(404).json({ error: 'Esta versión no tiene PDF guardado' });
+    }
+    const rutaCompleta = path.join(__dirname, '..', rows[0].ruta_archivo_pdf);
+    if (!fs.existsSync(rutaCompleta)) {
+      return res.status(404).json({ error: 'El archivo PDF de esta versión no existe en disco' });
+    }
+    res.download(rutaCompleta, rows[0].nombre_archivo_pdf || 'certificacion.pdf');
   } catch (error) {
     res.status(500).json(respuestaError500(error));
   }

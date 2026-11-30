@@ -1716,6 +1716,8 @@ router.post('/certificaciones-credito', certificacionCreditoController.crear);
  *       404:
  *         description: Certificación no encontrada
  */
+router.get('/certificaciones-credito/:id/versiones', certificacionCreditoController.listarVersiones);
+router.get('/certificaciones-credito/versiones/:versionId/pdf', certificacionCreditoController.descargarVersionPdf);
 router.get('/certificaciones-credito/:id', certificacionCreditoController.obtenerPorId);
 
 /**

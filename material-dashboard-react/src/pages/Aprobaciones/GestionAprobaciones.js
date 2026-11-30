@@ -440,7 +440,7 @@ function GestionAprobaciones() {
         <DialogTitle sx={{ fontWeight: 'bold' }}>
           {accion === 'aprobar' ? 'Aprobar Comisión' : 'Rechazar Comisión'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 3 }}>
+        <DialogContent sx={{ pt: 4 }}>
           {selectedComision && (
             <>
               <MDBox mb={2}>
@@ -513,7 +513,7 @@ function GestionAprobaciones() {
             ? `Detalle de Comisionados - ${selectedComision.lugar}`
             : 'Detalle'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 3 }}>
+        <DialogContent sx={{ pt: 4 }}>
           {loadingDetalle ? (
             <MDBox display="flex" justifyContent="center" py={5}>
               <CircularProgress />

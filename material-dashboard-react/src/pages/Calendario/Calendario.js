@@ -514,7 +514,7 @@ function Calendario() {
         </DialogTitle>
 
         {comisionSeleccionada && (
-          <DialogContent sx={{ pt: 3 }}>
+          <DialogContent sx={{ pt: 4 }}>
             <MDBox>
               {/* Información básica */}
               <MDBox sx={{ mb: 3, p: 2, backgroundColor: '#f9f9f9', borderRadius: '4px' }}>

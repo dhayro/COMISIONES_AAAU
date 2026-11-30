@@ -135,6 +135,10 @@ exports.normalizarEstados = async (req, res) => {
     );
     logger.info(`✅ Formatos cambiados de EMITIDO → BORRADOR: ${result2.changedRows}`);
     
+    // Recalcular el utilizado de TODAS las partidas: el cambio de estado afecta el presupuesto
+    const [todosDetalles] = await pool.query('SELECT id FROM detalles_certificacion_credito');
+    await recalcularDetalles(todosDetalles.map(d => d.id));
+
     res.json({
       message: 'Estados normalizados correctamente',
       cambios: {
@@ -179,20 +183,28 @@ exports.crear = async (req, res) => {
     const usuarioId = req.user.id;
 
     // Validaciones básicas
-    if (!comision_id || !usuario_id || !numero_documento || !fecha_emision) {
-      return res.status(400).json({ 
-        error: 'Faltan campos obligatorios: comision_id, usuario_id, numero_documento, fecha_emision' 
-      });
+    if (!usuario_id || !numero_documento || !fecha_emision) {
+      return res.status(400).json({ error: 'Faltan campos obligatorios: usuario_id, numero_documento, fecha_emision' });
+    }
+
+    // Formato DIRECTO (sin comisión): debe llevar certificación y al menos una partida del CCP
+    if (!comision_id) {
+      const tienePartidaCCP = Array.isArray(detalles) && detalles.some(d => d.detalles_certificacion_credito_id);
+      if (!certificacion_id || !tienePartidaCCP) {
+        return res.status(400).json({
+          error: 'Un formato sin comisión requiere certificación (CCP) y al menos una partida presupuestal'
+        });
+      }
     }
 
     // 🔧 VALIDACIÓN: Verificar si ya existe un formato para esta comisión + usuario
     const { pool } = require('../config/database');
-    const [formatosExistentes] = await pool.query(
+    const [formatosExistentes] = comision_id ? await pool.query(
       `SELECT id FROM formato_emisiones 
        WHERE comision_id = ? AND usuario_id = ? AND estado_emision != 'ANULADO'
        LIMIT 1`,
       [comision_id, usuario_id]
-    );
+    ) : [[]];
 
     if (formatosExistentes.length > 0) {
       return res.status(400).json({ 
@@ -837,6 +849,7 @@ exports.registrarDevolucion = async (req, res) => {
       'UPDATE formato_emisiones SET estado_emision = ?, motivo_devolucion = ?, fecha_devolucion = NOW() WHERE id = ?',
       ['DEVUELTO', motivo, id]
     );
+    await recalcularDetalles(await detallesDeFormato(id));
 
     res.json({ success: true, estado_emision: 'DEVUELTO' });
   } catch (error) {

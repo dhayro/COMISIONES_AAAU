@@ -2,6 +2,7 @@
 // Uso:
 //   node scripts/migrar.js            -> muestra el plan, sin modificar nada
 //   node scripts/migrar.js --ejecutar -> aplica los pasos en orden
+//   node scripts/migrar.js --ejecutar --solo-esquema -> aplica solo pasos de esquema (omite los que escriben datos)
 // Haz un respaldo de la BD antes de ejecutar con --ejecutar.
 
 const path = require('path');
@@ -41,6 +42,14 @@ const crearTablaCorrelativos = async () => {
   }
 };
 
+// Verifica que la migración 018 (historial de certificaciones) esté aplicada
+const verificarVersionesCertificacion = async () => {
+  const [rows] = await pool.query(
+    "SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'certificaciones_credito_versiones'"
+  );
+  if (rows[0].n === 0) throw new Error('Falta la tabla certificaciones_credito_versiones (018)');
+};
+
 const ejecutarArchivo = (archivo) => {
   const resultado = spawnSync(process.execPath, [path.join(__dirname, '..', archivo)], { stdio: 'inherit' });
   if (resultado.status !== 0) throw new Error(`${archivo} terminó con código ${resultado.status}`);
@@ -63,6 +72,7 @@ const PASOS = [
   { nombre: 'Enum estado_emision (RENDIDO/RINDIENDO/DEVUELTO)', escribe: 'esquema', fn: () => agregarRendidoEnum(pool) },
   { nombre: 'Columna orden en rendiciones', escribe: 'esquema', fn: () => agregarOrdenRendiciones(pool) },
   { nombre: 'Tabla rutas', escribe: 'esquema', fn: () => crearTablaRutas(pool) },
+  { nombre: 'Historial de certificaciones (018): verificar tabla de versiones', escribe: 'esquema', fn: verificarVersionesCertificacion },
   { nombre: 'Actualizar iniciales de usuarios (ESCRIBE DATOS)', escribe: 'datos', fn: () => migraciones.actualizarInicialesUsuarios(pool) },
   { nombre: 'Generar correlativos iniciales (ESCRIBE DATOS)', escribe: 'datos', fn: () => migraciones.generarCorrelativosInicial(pool) },
   { nombre: 'Revalidar sistema (ESCRIBE DATOS)', escribe: 'datos', fn: () => require('../config/migraciones').revalidarSistema(pool) },
@@ -84,6 +94,7 @@ const main = async () => {
     console.log(`${String(i + 1).padStart(2, ' ')}. ${marca}${paso.nombre}`);
   });
 
+  const soloEsquema = process.argv.includes('--solo-esquema');
   if (!ejecutar) {
     console.log('\nVista previa: no se modificó nada.');
     console.log('Para aplicar (después de respaldar la BD): node scripts/migrar.js --ejecutar\n');
@@ -92,6 +103,10 @@ const main = async () => {
 
   console.log('\nEjecutando...\n');
   for (const paso of PASOS) {
+    if (soloEsquema && paso.escribe === 'datos') {
+      console.log(`⏭  Omitido (escribe datos): ${paso.nombre}`);
+      continue;
+    }
     try {
       console.log(`▶ ${paso.nombre}`);
       await paso.fn();

@@ -1,5 +1,5 @@
 const { pool } = require('../config/database');
-const { ESTADOS_QUE_AFECTAN } = require('../shared/presupuesto');
+const { ESTADOS_NO_AFECTAN } = require('../shared/presupuesto');
 
 class CertificacionCredito {
   // ========== CERTIFICACIÓN PRINCIPAL ==========
@@ -345,7 +345,7 @@ class CertificacionCredito {
         const detallesFormato = detalles.filter((d) => d.formato_emision_id === formato.id);
         return {
           ...formato,
-          afecta_presupuesto: ESTADOS_QUE_AFECTAN.includes(formato.estado_emision),
+          afecta_presupuesto: !ESTADOS_NO_AFECTAN.includes(formato.estado_emision),
           total: detallesFormato.reduce((suma, d) => suma + Number(d.monto || 0), 0),
           detalles: detallesFormato,
         };

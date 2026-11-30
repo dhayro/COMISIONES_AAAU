@@ -259,7 +259,7 @@ const GestionComprobantes = () => {
           📋 Detalles del Comprobante #{selectedComprobante?.id}
         </DialogTitle>
 
-        <DialogContent sx={{ mt: 2 }}>
+        <DialogContent sx={{ pt: 4, pb: 2 }}>
           {selectedComprobante && (
             <MDBox>
               <MDTypography variant="subtitle2" fontWeight="bold" gutterBottom>

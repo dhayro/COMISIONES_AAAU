@@ -38,6 +38,7 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import * as pdfjsLib from 'pdfjs-dist';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import Drawer from '@mui/material/Drawer';
 import MDBadge from 'components/MDBadge';
@@ -155,6 +156,7 @@ function EmisionFormatos() {
   const [previewLoading, setPreviewLoading] = useState(false);
   // 🆕 Estados para crear formato
   const [openCrearFormato, setOpenCrearFormato] = useState(false);
+  const [formatosDirectos, setFormatosDirectos] = useState([]);  // Formatos creados sin comisión
   const [comisionSeleccionadaParaFormato, setComisionSeleccionadaParaFormato] = useState(null);
   const [detallesEditables, setDetallesEditables] = useState([]);
   const [clasificadoresDisponibles, setClasificadoresDisponibles] = useState([]);
@@ -225,6 +227,26 @@ function EmisionFormatos() {
     observaciones: '',
     tipo_viatico: '',
   });
+  // Aviso mientras se escribe: proveedor + tipo + número ya usados en otra rendición
+  const [avisoDuplicado, setAvisoDuplicado] = useState('');
+  useEffect(() => {
+    const { proveedor_id, tipo_comprobante_id, numero_comprobante } = datosRendicion;
+    if (!proveedor_id || !tipo_comprobante_id || !String(numero_comprobante || '').trim()) {
+      setAvisoDuplicado('');
+      return undefined;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const r = await api.request(
+          `/rendiciones/verificar-comprobante?proveedor_id=${encodeURIComponent(proveedor_id)}&tipo_comprobante_id=${encodeURIComponent(tipo_comprobante_id)}&numero_comprobante=${encodeURIComponent(String(numero_comprobante).trim())}`
+        );
+        setAvisoDuplicado(r.duplicado ? r.mensaje : '');
+      } catch (e) {
+        setAvisoDuplicado('');
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [datosRendicion.proveedor_id, datosRendicion.tipo_comprobante_id, datosRendicion.numero_comprobante]);
   // 🆕 Estados para RUTAS
   const [rutasAgregadas, setRutasAgregadas] = useState([]);  // Array de rutas agregadas
   const [datosRuta, setDatosRuta] = useState({
@@ -1120,6 +1142,54 @@ function EmisionFormatos() {
     const cambiosDelClasificador = cambiosPendientesMonto[clasificadorSeleccionado.clasificador_id] || 0;
     
     return montoServidor + cambiosDelClasificador;
+  };
+
+  // Formatos sin comisión del usuario (o del ámbito si es administrativo, según el backend)
+  const cargarFormatosDirectos = async () => {
+    try {
+      const r = await api.obtenerFormatosEmisiones({});
+      const lista = Array.isArray(r) ? r : (r?.formatos || []);
+      setFormatosDirectos(lista.filter(x => !x.comision_id));
+    } catch (e) {
+      console.warn('No se pudieron cargar los formatos directos:', e.message);
+    }
+  };
+
+  useEffect(() => {
+    if (usuarioLogueado?.id) cargarFormatosDirectos();
+  }, [usuarioLogueado?.id]);
+
+  // Un formato directo se muestra en la tabla principal con la misma forma que una comisión
+  const formatoADirectoFila = (f) => ({
+    id: `directo-${f.id}`,
+    comision_id: null,
+    numero_documento: f.numero_documento,
+    usuario_id: f.usuario_id,
+    usuario_nombre: f.usuario_nombre,
+    ambito_id: f.ambito_id,
+    ambito_nombre: f.ambito_nombre,
+    lugar: f.lugar,
+    ruta: f.ruta,
+    modalidad_viaje: f.modalidad_viaje,
+    fecha_salida: f.fecha_salida,
+    fecha_retorno: f.fecha_retorno,
+    num_dias: f.num_dias,
+    costo_xdia: f.costo_xdia,
+    monto: f.monto_total,
+    presupuesto_estado: 'PRESUPUESTO ASIGNADO',
+    aprobacion_estado: 'APROBADA',
+    estado_emision: f.estado_emision,
+    tiene_formato: true,
+    formato_existente: f,
+  });
+
+  // Abre el formulario de emisión vacío, sin comisión
+  const handleNuevoFormatoDirecto = () => {
+    sessionStorage.removeItem('formatoEnModificacion');
+    setComisionSeleccionadaParaFormato(null);
+    setDetallesEditables([]);
+    setFormValues(prev => ({ ...prev, comision_id: '', usuario_id: usuarioLogueado?.id || '', costo_xdia: '220' }));
+    setOpenCrearFormato(true);
   };
 
   const handleCerrarCrearFormato = () => {
@@ -2367,18 +2437,43 @@ function EmisionFormatos() {
     });
   };
 
+  // Misma regla que Gestión de Comisiones: partida de viáticos (días × costo por día)
+  const esViaticoPartida = (nombre = "") => {
+    const n = String(nombre).toLowerCase();
+    return n.includes("asignaciones") || (n.includes("viático") && !n.includes("terrestre") && !n.includes("aéreo") && !n.includes("fluvial"));
+  };
+
+  // Días de comisión entre dos fechas (inclusive), igual que en Gestión de Comisiones
+  const calcularDiasRango = (salida, retorno) => {
+    if (!salida || !retorno) return null;
+    const a = String(salida).slice(0, 10).split("-").map(Number);
+    const b = String(retorno).slice(0, 10).split("-").map(Number);
+    const d1 = new Date(a[0], a[1] - 1, a[2]);
+    const d2 = new Date(b[0], b[1] - 1, b[2]);
+    if (isNaN(d1) || isNaN(d2) || d2 < d1) return null;
+    return Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+  };
+
   const handleChangeFormato = (e) => {
     const { name, value } = e.target;
-    setFormValues(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormValues(prev => {
+      const next = { ...prev, [name]: value };
+      // Al cambiar el rango de fechas, los días se calculan solos
+      if (name === "fecha_salida" || name === "fecha_retorno") {
+        const dias = calcularDiasRango(
+          name === "fecha_salida" ? value : prev.fecha_salida,
+          name === "fecha_retorno" ? value : prev.fecha_retorno
+        );
+        if (dias !== null) next.num_dias = dias;
+      }
+      return next;
+    });
   };
 
   const handleCrearFormatoEmision = async () => {
     try {
-      if (!formValues.comision_id || !formValues.usuario_id) {
-        Swal.fire('Error', 'Faltan datos de comisión', 'error');
+      if (!formValues.usuario_id || (!formValues.comision_id && !formValues.certificacion_id)) {
+        Swal.fire('Error', formValues.comision_id ? 'Faltan datos de la comisión' : 'Seleccione la certificación (CCP) del formato', 'error');
         return;
       }
 
@@ -2391,8 +2486,8 @@ function EmisionFormatos() {
       const formatoEnModificacion = sessionStorage.getItem('formatoEnModificacion');
       const esModificacion = !!formatoEnModificacion;
 
-      // Solo verificar si es creación, no si es modificación
-      if (!esModificacion) {
+      // Solo verificar si es creación, no si es modificación (y solo si hay comisión)
+      if (!esModificacion && formValues.comision_id) {
         try {
           const formatosExistentes = await api.obtenerFormatosEmisiones({
             comision_id: formValues.comision_id
@@ -2498,7 +2593,7 @@ function EmisionFormatos() {
 
       // Preparar datos del formato
       const datosFormato = {
-        comision_id: parseInt(formValues.comision_id),
+        comision_id: formValues.comision_id ? parseInt(formValues.comision_id) : null,
         usuario_id: parseInt(formValues.usuario_id),
         costo_viaje_id: formValues.costo_viaje_id ? parseInt(formValues.costo_viaje_id) : null,
         meta_id: formValues.meta_id ? parseInt(formValues.meta_id) : null,  // 🆕 META
@@ -2581,6 +2676,7 @@ function EmisionFormatos() {
       
       handleCerrarCrearFormato();
       cargarComisiones(); // Recargar la lista
+      cargarFormatosDirectos();
     } catch (error) {
       Swal.fire('Error', error.message || 'No se pudo crear el formato', 'error');
     } finally {
@@ -2648,24 +2744,16 @@ function EmisionFormatos() {
   const incrementarCorrelativo = async (usuarioId) => {
     try {
       const anoActual = new Date().getFullYear();
-      
-      // Obtener control actual
-      const controlResponse = await api.get(`/formato-emisiones/correlativo-control/${usuarioId}/${anoActual}`);
-      if (controlResponse?.data) {
-        const control = controlResponse.data.data || controlResponse.data;
-        
-        // Incrementar el número próximo
-        const nuevoNumero = control.numero_proximo + 1;
-        
-        await api.put(`/formato-emisiones/correlativo-control/${control.id}`, {
-          numero_proximo: nuevoNumero
-        });
-        
-        console.log(`✅ Correlativo incrementado: ${control.numero_proximo} → ${nuevoNumero}`);
-      }
+      // Endpoint del servidor: suma 1 al numero_proximo del usuario para el año actual
+      const r = await api.post(`/formato-emisiones/correlativo-control/${usuarioId}/${anoActual}/incrementar`);
+      console.log(`✅ Correlativo incrementado: ${r.numero_actual} → ${r.numero_proximo}`);
     } catch (error) {
       console.warn('⚠️ Error incrementando correlativo:', error.message);
-      // No lanzar error, es solo un increment de contador
+      Swal.fire({
+        icon: 'warning',
+        title: 'Correlativo no actualizado',
+        text: `El formato se creó, pero el correlativo no avanzó: ${error.message}`,
+      });
     }
   };
 
@@ -5080,8 +5168,11 @@ function EmisionFormatos() {
   // Función para determinar si una fila es la primera de un nuevo grupo (nuevo comisionado o comisión)
   const isNewComisionadoGroup = (rowIndex) => {
     if (rowIndex === 0) return true;
-    const currentRow = comisiones[rowIndex];
-    const previousRow = comisiones[rowIndex - 1];
+    // Los formatos directos también están en la tabla: se toman de la misma lista que se muestra
+    const filas = [...comisiones, ...formatosDirectos.map(formatoADirectoFila)];
+    const currentRow = filas[rowIndex];
+    const previousRow = filas[rowIndex - 1];
+    if (!currentRow || !previousRow) return true;
     
     // Nueva fila si cambia el comisionado O si cambia la comisión (lugar + fecha)
     const comisionadoCambió = currentRow.usuario_nombre !== previousRow.usuario_nombre;
@@ -5124,8 +5215,37 @@ function EmisionFormatos() {
       formatoCompleto.rutas = rutasDelFormato;
       formatoCompleto.comprobantes = comprobantesDelFormato;
       
-      // Obtener la comisión completa
-      const comisionCompleta = await api.obtenerComision(row.comision_id);
+      // Nombre largo del ámbito del usuario (como en los anexos de comisión)
+      let ambitoLargoDirecto = row.ambito_nombre;
+      if (!row.comision_id) {
+        try {
+          const ambitos = await api.obtenerAmbitos();
+          const amb = (Array.isArray(ambitos) ? ambitos : []).find(x => x.id === row.ambito_id);
+          if (amb?.nombre_largo) ambitoLargoDirecto = amb.nombre_largo;
+        } catch (e) {
+          console.warn("No se pudo obtener el ámbito largo:", e.message);
+        }
+      }
+
+      // Obtener la comisión completa; un formato directo (sin comisión) usa los datos del propio formato
+      const comisionCompleta = row.comision_id
+        ? await api.obtenerComision(row.comision_id)
+        : {
+            fecha_salida: formatoCompleto.fecha_salida,
+            fecha_retorno: formatoCompleto.fecha_retorno,
+            lugar: formatoCompleto.lugar,
+            observacion: formatoCompleto.observacion || formatoCompleto.actividad_realizar || '',
+            meta_nombre: formatoCompleto.meta_nombre || '',
+            comisionados: [{
+              usuario_id: row.usuario_id,
+              usuario_nombre: formatoCompleto.usuario_nombre,
+              // Dependencia = ámbito del usuario (no de la comisión)
+              ambito_nombre: ambitoLargoDirecto || formatoCompleto.ambito_nombre,
+              cargo_nombre: formatoCompleto.cargo_nombre || '',
+              dias: formatoCompleto.num_dias,
+              monto: formatoCompleto.monto_total,
+            }],
+          };
       
       // Obtener el comisionado específico de este formato
       // 🆕 Intentar primero con 'comisionados', luego con 'comisionados_detalle'
@@ -5150,6 +5270,8 @@ function EmisionFormatos() {
         if (comisionado.usuario_id) {
           const usuarioData = await api.obtenerUsuario(comisionado.usuario_id);
           usuarioDni = usuarioData.numero_documento || usuarioData.dni || '';
+          // Cargo desde el usuario (un formato directo no tiene comisión que lo traiga)
+          if (!comisionado.cargo_nombre) comisionado.cargo_nombre = usuarioData.cargo_nombre || '';
         }
       } catch (error) {
         console.warn('⚠️ No se pudo obtener el DNI del usuario:', error.message);
@@ -5543,11 +5665,10 @@ function EmisionFormatos() {
         </MDTypography>
       ),
     },
-    { Header: 'Ámbito', accessor: 'ambito_nombre', width: '9%' },
     {
       Header: 'Lugar',
       accessor: 'lugar',
-      width: '14%',
+      width: '23%',
       // eslint-disable-next-line react/prop-types
       Cell: ({ row: { original } }) => {
         const { visibles, extra } = resumirDestinos(original.lugar);
@@ -5831,6 +5952,12 @@ function EmisionFormatos() {
             </MDTypography>
           </MDBox>
 
+        <MDBox px={3} pt={2} display="flex" justifyContent="flex-end">
+          <MDButton variant="gradient" color="info" onClick={handleNuevoFormatoDirecto}>
+            + Nuevo formato directo
+          </MDButton>
+        </MDBox>
+
         <MDBox px={3} pt={2}>
           <MDBox display="grid" gridTemplateColumns={{ xs: 'repeat(2, 1fr)', md: 'repeat(5, 1fr)' }} gap={2}>
             {[
@@ -5863,7 +5990,7 @@ function EmisionFormatos() {
               <DataTable
                 table={{
                   columns: columnasTabla,
-                  rows: [...comisiones].sort((a, b) =>
+                  rows: [...comisiones, ...formatosDirectos.map(formatoADirectoFila)].sort((a, b) =>
                     String(b.numero_documento || '').localeCompare(String(a.numero_documento || ''), undefined, { numeric: true })
                   ),
                 }}
@@ -5965,7 +6092,7 @@ function EmisionFormatos() {
       {/* 🆕 Modal para editar y emitir formato */}
       <Dialog open={openCrearFormato} onClose={handleCerrarCrearFormato} maxWidth="md" fullWidth>
         <DialogTitle>Emitir Formato de Comisión</DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
+        <DialogContent sx={{ pt: 4 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Lugar */}
             <TextField
@@ -6008,7 +6135,7 @@ function EmisionFormatos() {
             />
 
             {/* Fechas y Días */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <TextField
                 name="fecha_salida"
                 label="Fecha Salida"
@@ -6028,7 +6155,7 @@ function EmisionFormatos() {
             </Box>
 
             {/* Días y Costo */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <TextField
                 name="num_dias"
                 label="Número de Días"
@@ -6047,7 +6174,7 @@ function EmisionFormatos() {
             </Box>
 
             {/* Datos de Pago */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <Autocomplete
                 options={['ANTICIPO', 'REEMBOLSO']}
                 value={formValues.tipo_emision || 'REEMBOLSO'}
@@ -6224,7 +6351,7 @@ function EmisionFormatos() {
                             </Box>
                           </Box>
                           
-                          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, pt: 1, borderTop: '1px solid #eee' }}>
+                          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, pt: 1, borderTop: '1px solid #eee' }}>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
                                 💰 Certificado:
@@ -6307,7 +6434,7 @@ function EmisionFormatos() {
                                           <MDTypography variant="subtitle2" fontWeight="bold" mb={1.5}>
                                             📊 Detalle del Clasificador
                                           </MDTypography>
-                                          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+                                          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
                                             <Box>
                                               <MDTypography variant="caption" fontWeight="bold" display="block">
                                                 Clasificador:
@@ -6476,7 +6603,7 @@ function EmisionFormatos() {
                             key={detalle.id}
                             sx={{ 
                               display: 'grid', 
-                              gridTemplateColumns: '2fr 1fr auto',
+                              gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr auto' },
                               gap: 1, 
                               mb: 2, 
                               pb: 2, 
@@ -6572,11 +6699,19 @@ function EmisionFormatos() {
                                     }
 
                                     const nuevosDetalles = [...detallesEditables];
+                                    // Ayuda: si es viáticos, el monto sugerido es días × costo por día (editable)
+                                    let montoSugerido = nuevosDetalles[idx].monto;
+                                    if (esViaticoPartida(nombreClasificador)) {
+                                      const dias = parseFloat(formValues.num_dias) || 0;
+                                      const costo = parseFloat(formValues.costo_xdia) || 0;
+                                      montoSugerido = Math.round(dias * costo * 100) / 100;
+                                    }
                                     nuevosDetalles[idx] = {
                                       ...nuevosDetalles[idx],
                                       clasificador_id: idClasificador || '',
                                       clasificador_nombre: nombreClasificador,
-                                      detalles_certificacion_credito_id: detallesCertificacionId
+                                      detalles_certificacion_credito_id: detallesCertificacionId,
+                                      monto: montoSugerido
                                     };
                                     setDetallesEditables(nuevosDetalles);
                                   }}
@@ -6645,7 +6780,7 @@ function EmisionFormatos() {
 
       <Dialog open={openSiafCut} onClose={() => setOpenSiafCut(false)} maxWidth="xs" fullWidth>
         <DialogTitle>🔢 SIAF / CUT</DialogTitle>
-        <DialogContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField
             fullWidth
             label="SIAF (10 dígitos)"
@@ -6675,13 +6810,13 @@ function EmisionFormatos() {
       {/* 🆕 Dialog para Rendición de Formatos */}
       <Dialog open={openRendicion} onClose={handleCerrarModalRendicion} maxWidth="lg" fullWidth>
         <DialogTitle>💰 Rendir Formato de Comisión</DialogTitle>
-        <DialogContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
+        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
           {formatoSeleccionadoParaRendir && (
             <>
               {/* Información del Formato */}
               <MDBox sx={{ p: 2, backgroundColor: '#f5f5f5', borderRadius: 1 }}>
                 <MDTypography variant="body2" fontWeight="bold">📋 Información del Formato</MDTypography>
-                <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1 }}>
+                <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 1 }}>
                   <TextField disabled fullWidth label="Comisionado" value={formatoSeleccionadoParaRendir.usuario_nombre || ''} size="small" />
                   <TextField disabled fullWidth label="Lugar" value={formatoSeleccionadoParaRendir.lugar || ''} size="small" />
                   <TextField disabled fullWidth label="Monto Total" value={`S/. ${parseFloat(formatoSeleccionadoParaRendir.monto || 0).toFixed(2)}`} size="small" />
@@ -6697,7 +6832,7 @@ function EmisionFormatos() {
                 </MDTypography>
 
                 {/* Formulario para agregar ruta */}
-                <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr auto', gap: 1, mb: 2 }}>
+                <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr 1fr auto' }, gap: 1, mb: 2 }}>
                   <TextField
                     label="Origen"
                     name="origen"
@@ -6785,56 +6920,83 @@ function EmisionFormatos() {
 
                 {/* Lista de rutas agregadas */}
                 {rutasAgregadas.length > 0 && (
-                  <MDBox sx={{ overflowX: 'auto', mt: 2 }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
-                      <thead>
-                        <tr style={{ backgroundColor: '#ce93d8', color: '#fff' }}>
-                          <th style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'center' }}>Item</th>
-                          <th style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'left' }}>Origen</th>
-                          <th style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'center' }}>Fecha Salida</th>
-                          <th style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'left' }}>Destino</th>
-                          <th style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'center' }}>Fecha Llegada</th>
-                          <th style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'center' }}>Acción</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rutasAgregadas.map((ruta, index) => {
-                          return (
-                            <tr key={ruta.id} style={{ backgroundColor: index % 2 === 0 ? '#fff' : '#f5f5f5' }}>
-                              <td style={{ border: '1px solid #eee', padding: '8px', textAlign: 'center', fontWeight: 'bold' }}>{index + 1}</td>
-                              <td style={{ border: '1px solid #eee', padding: '8px' }}>{ruta.origen}</td>
-                              <td style={{ border: '1px solid #eee', padding: '8px', textAlign: 'center' }}>{formatearFecha24Horas(ruta.fecha_salida)}</td>
-                              <td style={{ border: '1px solid #eee', padding: '8px' }}>{ruta.destino}</td>
-                              <td style={{ border: '1px solid #eee', padding: '8px', textAlign: 'center' }}>{formatearFecha24Horas(ruta.fecha_llegada)}</td>
-                              <td style={{ border: '1px solid #eee', padding: '8px', textAlign: 'center' }}>
-                                <MDButton
-                                  size="small"
-                                  color="info"
-                                  variant="text"
-                                  onClick={() => handleEditarRuta(ruta)}
-                                  disabled={guardandoDirecto}
-                                  sx={{ minWidth: 'auto', p: 0.5 }}
-                                  title="Editar ruta"
-                                >
-                                  <EditIcon sx={{ fontSize: '1.1rem' }} />
-                                </MDButton>
-                                <MDButton
-                                  size="small"
-                                  color="error"
-                                  variant="text"
-                                  onClick={() => handleEliminarRuta(ruta.id)}
-                                  disabled={guardandoDirecto}
-                                  sx={{ minWidth: 'auto', p: 0.5 }}
-                                  title="Eliminar ruta"
-                                >
-                                  <DeleteIcon sx={{ fontSize: '1.1rem' }} />
-                                </MDButton>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                  <MDBox className="tabla-responsive">
+                    <DataTable
+                      table={{
+                        columns: [
+                          {
+                            Header: 'Item',
+                            accessor: 'item',
+                            width: '8%',
+                            disableSortBy: true,
+                            // eslint-disable-next-line react/prop-types
+                            Cell: ({ row }) => row.index + 1,
+                          },
+                          { Header: 'Origen', accessor: 'origen', width: '20%' },
+                          {
+                            Header: 'Fecha Salida',
+                            accessor: 'fecha_salida',
+                            width: '20%',
+                            align: 'center',
+                            // eslint-disable-next-line react/prop-types
+                            Cell: ({ value }) => formatearFecha24Horas(value),
+                          },
+                          { Header: 'Destino', accessor: 'destino', width: '20%' },
+                          {
+                            Header: 'Fecha Llegada',
+                            accessor: 'fecha_llegada',
+                            width: '20%',
+                            align: 'center',
+                            // eslint-disable-next-line react/prop-types
+                            Cell: ({ value }) => formatearFecha24Horas(value),
+                          },
+                          {
+                            Header: 'Acciones',
+                            accessor: 'acciones',
+                            width: '12%',
+                            align: 'center',
+                            disableSortBy: true,
+                            // eslint-disable-next-line react/prop-types
+                            Cell: ({ row: { original } }) => (
+                              <MDBox display="flex" justifyContent="center" gap={0.5}>
+                                <Tooltip title="Editar ruta">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      color="info"
+                                      onClick={() => handleEditarRuta(original)}
+                                      disabled={guardandoDirecto}
+                                      sx={{ backgroundColor: '#e3f2fd', '&:hover': { backgroundColor: '#bbdefb' } }}
+                                    >
+                                      <EditIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                                <Tooltip title="Eliminar ruta">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      color="error"
+                                      onClick={() => handleEliminarRuta(original.id)}
+                                      disabled={guardandoDirecto}
+                                      sx={{ backgroundColor: '#ffebee', '&:hover': { backgroundColor: '#ffcdd2' } }}
+                                    >
+                                      <DeleteIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              </MDBox>
+                            ),
+                          },
+                        ],
+                        rows: rutasAgregadas,
+                      }}
+                      isSorted={false}
+                      entriesPerPage={false}
+                      showTotalEntries={false}
+                      noEndBorder
+                      vistaMovil
+                    />
                   </MDBox>
                 )}
               </MDBox>
@@ -6865,7 +7027,7 @@ function EmisionFormatos() {
                     {/* 🆕 Mostrar montos agregados por tipo de viático */}
                     <MDBox sx={{ mt: 2, p: 1.5, backgroundColor: '#fff', borderRadius: 0.5, border: '1px solid #e0e0e0' }}>
                       <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>📊 Comprobantes Agregados por Tipo</MDTypography>
-                      <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1 }}>
+                      <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 1 }}>
                         <MDBox>
                           <MDTypography variant="caption" color="textSecondary">🍽️ Alimentación</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
@@ -6959,7 +7121,7 @@ function EmisionFormatos() {
                 <MDBox>
                   <MDTypography variant="body2" fontWeight="bold">📝 3. Registrar Comprobante</MDTypography>
                   
-                  <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1 }}>
+                  <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 1 }}>
                     <Autocomplete
                       options={tiposComprobanteDisponibles}
                       getOptionLabel={(option) => option.nombre || ''}
@@ -6981,7 +7143,7 @@ function EmisionFormatos() {
                     )}
                     {/* 🆕 Ocultar Proveedor si es DECLARACIÓN JURADA */}
                     {tipoRendicion !== 'declaracion_jurada' && (
-                      <MDBox sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+                      <MDBox sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                         <Autocomplete
                           fullWidth
                           options={proveedoresDisponibles}
@@ -7021,6 +7183,8 @@ function EmisionFormatos() {
                       required
                       size="small"
                       placeholder="001-00001234"
+                      error={!!avisoDuplicado}
+                      helperText={avisoDuplicado || ' '}
                     />
                     <TextField
                       label={tipoRendicion === 'viaticos' ? 'Monto (Control)' : 'Monto (Max 30%)'}
@@ -7103,110 +7267,153 @@ function EmisionFormatos() {
                               </MDButton>
                             </MDBox>
                             
-                            <MDBox sx={{ overflowX: 'auto' }}>
-                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
-                                <thead>
-                                  <tr style={{ backgroundColor: '#ddd' }}>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'center' }}>Item</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'left' }}>Partida</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'left' }}>Tipo Viático</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'left' }}>Tipo Comprobante</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'left' }}>Proveedor</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'left' }}>Comprobante</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'center' }}>Fecha Comprobante</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'right' }}>Monto</th>
-                                    <th style={{ border: '1px solid #ccc', padding: '6px', textAlign: 'center' }}>Acción</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {todosLosComprobantes.map((comprobante, index) => (
-                                    <tr key={comprobante.id} style={{ backgroundColor: index % 2 === 0 ? '#fff' : '#fafafa' }}>
-                                      <td style={{ border: '1px solid #eee', padding: '6px', textAlign: 'center', fontWeight: 'bold' }}>{index + 1}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px' }}>{comprobante.partida || 'N/A'}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px' }}>{comprobante.tipo_viatico || '-'}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px' }}>{comprobante.tipo_comprobante_nombre}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px' }}>{comprobante.proveedor_nombre}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px' }}>{comprobante.numero_comprobante}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px', textAlign: 'center' }}>
-                                        {comprobante.fecha_comprobante ? (() => {
-                                          const fecha = comprobante.fecha_comprobante;
-                                          if (typeof fecha === 'string' && fecha.includes('-')) {
-                                            // Formato YYYY-MM-DD o YYYY-MM-DDTHH:mm
-                                            const partes = fecha.split('T')[0].split('-');
-                                            return `${partes[2]}/${partes[1]}/${partes[0]}`;
-                                          }
-                                          return new Date(fecha).toLocaleDateString('es-PE');
-                                        })() : '-'}
-                                      </td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px', textAlign: 'right', fontWeight: 'bold' }}>S/. {comprobante.monto.toFixed(2)}</td>
-                                      <td style={{ border: '1px solid #eee', padding: '6px', textAlign: 'center' }}>
-                                        <MDBox sx={{ display: 'flex', gap: 0.5, justifyContent: 'center', flexWrap: 'wrap' }}>
-                                          {/* Botón Editar */}
-                                          <MDButton
-                                            size="small"
-                                            color="info"
-                                            variant="text"
-                                            onClick={() => handleAbrirEditarComprobante(comprobante)}
-                                            sx={{ minWidth: 'auto', p: 0.5 }}
-                                            title="Editar comprobante"
-                                          >
-                                            <EditIcon sx={{ fontSize: '1.1rem', color: '#1976d2' }} />
-                                          </MDButton>
-
-                                          {/* Botón Arriba */}
-                                          {index > 0 && (
-                                            <MDButton
-                                              size="small"
-                                              color="info"
-                                              variant="text"
-                                              onClick={() => handleMoverComprobante(comprobante.id, 'arriba')}
-                                              sx={{ minWidth: 'auto', p: 0.5 }}
-                                              title="Mover arriba"
-                                            >
-                                              <ExpandLessIcon sx={{ fontSize: '1.1rem', color: '#1976d2' }} />
-                                            </MDButton>
-                                          )}
-
-                                          {/* Botón Abajo */}
-                                          {index < totalComprobantes - 1 && (
-                                            <MDButton
-                                              size="small"
-                                              color="info"
-                                              variant="text"
-                                              onClick={() => handleMoverComprobante(comprobante.id, 'abajo')}
-                                              sx={{ minWidth: 'auto', p: 0.5 }}
-                                              title="Mover abajo"
-                                            >
-                                              <ExpandMoreIcon sx={{ fontSize: '1.1rem', color: '#1976d2' }} />
-                                            </MDButton>
-                                          )}
-
-                                          {/* Botón Eliminar */}
-                                          <MDButton
-                                            size="small"
-                                            color="error"
-                                            variant="text"
-                                            onClick={() => handleEliminarComprobante(comprobante.id)}
-                                            sx={{ minWidth: 'auto', p: 0.5 }}
-                                            title="Eliminar comprobante"
-                                          >
-                                            <DeleteIcon sx={{ fontSize: '1.2rem', color: '#f44336' }} />
-                                          </MDButton>
-                                        </MDBox>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                  <tr style={{ backgroundColor: '#e8f5e9', fontWeight: 'bold' }}>
-                                    <td colSpan="7" style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'right' }}>TOTAL:</td>
-                                    <td style={{ border: '1px solid #ccc', padding: '8px', textAlign: 'right' }}>S/. {calcularTotalTodosComprobantes().toFixed(2)}</td>
-                                    <td style={{ border: '1px solid #ccc', padding: '8px' }}></td>
-                                  </tr>
-                                </tbody>
-                              </table>
+                            <MDBox className="tabla-responsive">
+                              <DataTable
+                                table={{
+                                  columns: [
+                                    {
+                                      Header: 'Item',
+                                      accessor: 'item',
+                                      width: '5%',
+                                      disableSortBy: true,
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ row }) => row.index + 1,
+                                    },
+                                    {
+                                      Header: 'Partida',
+                                      accessor: 'partida',
+                                      width: '10%',
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ value }) => value || 'N/A',
+                                    },
+                                    {
+                                      Header: 'Tipo Viático',
+                                      accessor: 'tipo_viatico',
+                                      width: '10%',
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ value }) => value || '-',
+                                    },
+                                    {
+                                      Header: 'Tipo Comprobante',
+                                      accessor: 'tipo_comprobante_nombre',
+                                      width: '14%',
+                                    },
+                                    {
+                                      Header: 'Proveedor',
+                                      accessor: 'proveedor_nombre',
+                                      width: '16%',
+                                    },
+                                    {
+                                      Header: 'Comprobante',
+                                      accessor: 'numero_comprobante',
+                                      width: '10%',
+                                    },
+                                    {
+                                      Header: 'Fecha',
+                                      accessor: 'fecha_comprobante',
+                                      width: '10%',
+                                      align: 'center',
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ value }) => {
+                                        if (!value) return '-';
+                                        if (typeof value === 'string' && value.includes('-')) {
+                                          const partes = value.split('T')[0].split('-');
+                                          return `${partes[2]}/${partes[1]}/${partes[0]}`;
+                                        }
+                                        return new Date(value).toLocaleDateString('es-PE');
+                                      },
+                                    },
+                                    {
+                                      Header: 'Monto',
+                                      accessor: 'monto',
+                                      width: '9%',
+                                      align: 'right',
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ value }) =>
+                                        Number(value || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                                    },
+                                    {
+                                      Header: 'Acciones',
+                                      accessor: 'acciones',
+                                      width: '16%',
+                                      align: 'center',
+                                      disableSortBy: true,
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ row }) => {
+                                        // eslint-disable-next-line react/prop-types
+                                        const comprobante = row.original;
+                                        return (
+                                          <MDBox display="flex" justifyContent="center" flexWrap="wrap" gap={0.5}>
+                                            <Tooltip title="Editar comprobante">
+                                              <span>
+                                                <IconButton
+                                                  size="small"
+                                                  color="info"
+                                                  onClick={() => handleAbrirEditarComprobante(comprobante)}
+                                                  sx={{ backgroundColor: '#e3f2fd', '&:hover': { backgroundColor: '#bbdefb' } }}
+                                                >
+                                                  <EditIcon fontSize="small" />
+                                                </IconButton>
+                                              </span>
+                                            </Tooltip>
+                                            {row.index > 0 && (
+                                              <Tooltip title="Mover arriba">
+                                                <IconButton
+                                                  size="small"
+                                                  color="info"
+                                                  onClick={() => handleMoverComprobante(comprobante.id, 'arriba')}
+                                                  sx={{ backgroundColor: '#e3f2fd', '&:hover': { backgroundColor: '#bbdefb' } }}
+                                                >
+                                                  <ExpandLessIcon fontSize="small" />
+                                                </IconButton>
+                                              </Tooltip>
+                                            )}
+                                            {row.index < totalComprobantes - 1 && (
+                                              <Tooltip title="Mover abajo">
+                                                <IconButton
+                                                  size="small"
+                                                  color="info"
+                                                  onClick={() => handleMoverComprobante(comprobante.id, 'abajo')}
+                                                  sx={{ backgroundColor: '#e3f2fd', '&:hover': { backgroundColor: '#bbdefb' } }}
+                                                >
+                                                  <ExpandMoreIcon fontSize="small" />
+                                                </IconButton>
+                                              </Tooltip>
+                                            )}
+                                            <Tooltip title="Eliminar comprobante">
+                                              <span>
+                                                <IconButton
+                                                  size="small"
+                                                  color="error"
+                                                  onClick={() => handleEliminarComprobante(comprobante.id)}
+                                                  sx={{ backgroundColor: '#ffebee', '&:hover': { backgroundColor: '#ffcdd2' } }}
+                                                >
+                                                  <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                              </span>
+                                            </Tooltip>
+                                          </MDBox>
+                                        );
+                                      },
+                                    },
+                                  ],
+                                  rows: todosLosComprobantes,
+                                }}
+                                isSorted={false}
+                                entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
+                                showTotalEntries
+                                noEndBorder
+                                vistaMovil
+                              />
+                            </MDBox>
+                            <MDBox sx={{ textAlign: 'right', mt: 1 }}>
+                              <MDTypography variant="button" fontWeight="bold">
+                                Total: {calcularTotalTodosComprobantes().toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </MDTypography>
                             </MDBox>
 
                             {/* Botón Enviar Rendición */}
-                            <MDBox sx={{ mt: 2, display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+                            <MDBox sx={{ mt: 2, display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                               <MDButton
                                 variant="gradient"
                                 color="success"
@@ -7240,7 +7447,7 @@ function EmisionFormatos() {
       {/* 🆕 Dialog para Crear Proveedor */}
       <Dialog open={openCrearProveedor} onClose={handleCerrarCrearProveedor} maxWidth="sm" fullWidth>
         <DialogTitle>➕ Crear Nuevo Proveedor</DialogTitle>
-        <DialogContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <MDBox>
             <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>
               Buscar por RUC o DNI (opcional):
@@ -7334,7 +7541,7 @@ function EmisionFormatos() {
       {/* 🆕 Dialog para Editar Comprobante */}
       <Dialog open={openEditarComprobante} onClose={() => setOpenEditarComprobante(false)} maxWidth="sm" fullWidth>
         <DialogTitle>✏️ Editar Comprobante</DialogTitle>
-        <DialogContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {comprobanteEditando && (
             <>
               {/* Número de Comprobante */}

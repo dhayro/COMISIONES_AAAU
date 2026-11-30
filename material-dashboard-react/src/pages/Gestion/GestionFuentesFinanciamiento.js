@@ -30,6 +30,8 @@ function GestionFuentesFinanciamiento() {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({
     nombre: '',
+    codigo: '',
+    codigo: '',
     abreviatura: '',
     descripcion: '',
   });
@@ -67,12 +69,14 @@ function GestionFuentesFinanciamiento() {
       setFormData({
         nombre: fuente.nombre,
         abreviatura: fuente.abreviatura,
+        codigo: fuente.codigo || '',
         descripcion: fuente.descripcion || '',
       });
     } else {
       setEditingId(null);
       setFormData({
         nombre: '',
+        codigo: '',
         abreviatura: '',
         descripcion: '',
       });
@@ -84,6 +88,7 @@ function GestionFuentesFinanciamiento() {
     setOpenDialog(false);
     setFormData({
       nombre: '',
+      codigo: '',
       abreviatura: '',
       descripcion: '',
     });
@@ -230,6 +235,7 @@ function GestionFuentesFinanciamiento() {
   const rows = fuentes.map((fuente) => ({
     id: fuente.id,
     nombre: fuente.nombre,
+    codigo: fuente.codigo || '-',
     abreviatura: fuente.abreviatura,
     descripcion: fuente.descripcion || '-',
     acciones: (
@@ -253,9 +259,17 @@ function GestionFuentesFinanciamiento() {
   }));
 
   const columns = [
-    { Header: 'Nombre', accessor: 'nombre', width: '40%' },
-    { Header: 'Abreviatura', accessor: 'abreviatura', width: '20%' },
-    { Header: 'Descripción', accessor: 'descripcion', width: '30%' },
+    {
+      Header: 'Item',
+      accessor: 'item',
+      disableSortBy: true,
+      width: '5%',
+      Cell: ({ row }) => row.index + 1,
+    },
+    { Header: 'Nombre', accessor: 'nombre', width: '29%' },
+    { Header: 'Código', accessor: 'codigo', width: '9%' },
+    { Header: 'Abreviatura', accessor: 'abreviatura', width: '15%' },
+    { Header: 'Descripción', accessor: 'descripcion', width: '32%' },
     { Header: 'Acciones', accessor: 'acciones', disableSortBy: true, align: 'center', width: '10%' },
   ];
 
@@ -319,7 +333,7 @@ function GestionFuentesFinanciamiento() {
         <DialogTitle>
           {editingId ? 'Editar Fuente de Financiamiento' : 'Nueva Fuente de Financiamiento'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 3, pb: 2 }}>
+        <DialogContent sx={{ pt: 4, pb: 2 }}>
           <TextField
             fullWidth
             label="Nombre"
@@ -332,6 +346,24 @@ function GestionFuentesFinanciamiento() {
             placeholder="Ej: Recursos Ordinarios"
             sx={{
               mt: 1,
+              mb: 2,
+              '& .MuiInputLabel-root': {
+                zIndex: 10,
+                top: '-2px',
+              },
+            }}
+          />
+          <TextField
+            fullWidth
+            label="Código"
+            name="codigo"
+            value={formData.codigo}
+            onChange={handleInputChange}
+            variant="outlined"
+            size="small"
+            inputProps={{ maxLength: 2 }}
+            helperText="09 = Recursos Directamente Recaudados · 00 = Recursos Ordinarios"
+            sx={{
               mb: 2,
               '& .MuiInputLabel-root': {
                 zIndex: 10,

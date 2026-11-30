@@ -172,7 +172,7 @@ function CalendarioComisiones({ open, onClose, comisiones }) {
         Calendario de Comisiones Pendientes
       </DialogTitle>
 
-      <DialogContent sx={{ pt: 3 }}>
+      <DialogContent sx={{ pt: 4 }}>
         <MDBox>
           {/* Encabezado con mes y controles */}
           <MDBox
@@ -534,7 +534,7 @@ function CalendarioComisiones({ open, onClose, comisiones }) {
         </DialogTitle>
 
         {comisionSeleccionada && (
-          <DialogContent sx={{ pt: 3 }}>
+          <DialogContent sx={{ pt: 4 }}>
             <MDBox>
               {/* Información básica */}
               <MDBox sx={{ mb: 3, p: 2, backgroundColor: '#f9f9f9', borderRadius: '4px' }}>

@@ -326,6 +326,7 @@ const initDatabase = async () => {
         id INT AUTO_INCREMENT PRIMARY KEY,
         nombre VARCHAR(255) NOT NULL UNIQUE,
         abreviatura VARCHAR(50) NOT NULL UNIQUE,
+        codigo VARCHAR(2) NULL,
         descripcion TEXT,
         activo BOOLEAN DEFAULT 1,
         creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -509,8 +510,8 @@ const initDatabase = async () => {
     logger.info('📊 Cargando fuentes de financiamiento por defecto...');
     try {
       const fuentesFinanciamiento = [
-        { nombre: 'Recursos Ordinarios', abreviatura: 'R.O', descripcion: 'Ingresos ordinarios del estado' },
-        { nombre: 'Recursos Directamente Recaudados', abreviatura: 'R.D.R', descripcion: 'Recursos generados por el organismo' },
+        { nombre: 'Recursos Ordinarios', abreviatura: 'R.O', codigo: '00', descripcion: 'Ingresos ordinarios del estado' },
+        { nombre: 'Recursos Directamente Recaudados', abreviatura: 'R.D.R', codigo: '09', descripcion: 'Recursos generados por el organismo' },
         { nombre: 'Donaciones', abreviatura: 'DON', descripcion: 'Fondos de donaciones internacionales' },
         { nombre: 'Crédito Público', abreviatura: 'C.P', descripcion: 'Recursos por crédito público' },
       ];
@@ -522,8 +523,8 @@ const initDatabase = async () => {
         );
         if (existente.length === 0) {
           await tempConnection.query(
-            'INSERT INTO fuentes_financiamiento (nombre, abreviatura, descripcion, activo) VALUES (?, ?, ?, 1)',
-            [fuente.nombre, fuente.abreviatura, fuente.descripcion]
+            'INSERT INTO fuentes_financiamiento (nombre, abreviatura, codigo, descripcion, activo) VALUES (?, ?, ?, ?, 1)',
+            [fuente.nombre, fuente.abreviatura, fuente.codigo || null, fuente.descripcion]
           );
           logger.info(`  ✅ Fuente: ${fuente.abreviatura} - ${fuente.nombre}`);
         }

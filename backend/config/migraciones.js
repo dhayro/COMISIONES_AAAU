@@ -322,10 +322,16 @@ const ejecutarMigracionesSql = async (pool) => {
           continue;
         }
         
-        const statements = sqlScript
+        // Quitar líneas de comentario ANTES de dividir: si no, una sentencia precedida
+        // de comentarios se descartaba completa (así se perdían migraciones con cabecera).
+        const sinComentarios = sqlScript
+          .split('\n')
+          .filter(linea => !linea.trim().startsWith('--'))
+          .join('\n');
+        const statements = sinComentarios
           .split(';')
           .map(stmt => stmt.trim())
-          .filter(stmt => stmt.length > 0 && !stmt.startsWith('--'));
+          .filter(stmt => stmt.length > 0);
         
         logger.info(`  Procesando ${file} (${statements.length} statements)`);
         

@@ -8,6 +8,23 @@ const Ruta = require('../models/Ruta');  // 🆕 Importar modelo de Ruta
  * Controller para rendiciones (nuevo modelo principal)
  */
 
+// GET /api/rendiciones/verificar-comprobante?proveedor_id=&tipo_comprobante_id=&numero_comprobante=&excluir_id=
+// Aviso mientras se escribe: no guarda nada
+exports.verificarComprobante = async (req, res) => {
+  try {
+    const resultado = await rendicionService.verificarComprobanteDuplicado({
+      proveedor_id: req.query.proveedor_id,
+      tipo_comprobante_id: req.query.tipo_comprobante_id,
+      numero_comprobante: req.query.numero_comprobante,
+      excluir_id: req.query.excluir_id,
+    });
+    return res.json(resultado);
+  } catch (error) {
+    logger.error('❌ Error en verificarComprobante:', error);
+    return res.status(500).json(respuestaError500(error, 'Error al verificar comprobante'));
+  }
+};
+
 // POST /api/rendiciones/crear
 // Crea, actualiza o finaliza una rendición. La lógica y la transacción viven en rendicionService.
 exports.crearRendicion = async (req, res) => {
@@ -26,6 +43,9 @@ exports.crearRendicion = async (req, res) => {
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({ error: error.message });
+    }
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'Ese comprobante (mismo proveedor, tipo y número) ya está registrado en otra rendición' });
     }
     return res.status(500).json(respuestaError500(error, 'Error al crear rendición'));
   }
@@ -77,6 +97,12 @@ exports.actualizarRendicion = async (req, res) => {
     const actual = await Rendicion.obtenerConDetalles(id);
     return res.json({ success: true, rendicion: actual });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'Ese comprobante (mismo proveedor, tipo y número) ya está registrado en otra rendición' });
+    }
     logger.error('❌ Error en actualizarRendicion:', error);
     return res.status(500).json(respuestaError500(error, 'Error al actualizar rendición'));
   }

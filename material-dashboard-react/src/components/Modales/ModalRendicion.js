@@ -162,7 +162,7 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
         📋 Rendir Comprobante - Formato #{formato?.id}
       </DialogTitle>
 
-      <DialogContent sx={{ mt: 2 }}>
+      <DialogContent sx={{ pt: 4, pb: 2 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
         {/* 📦 Información del Formato */}
@@ -177,7 +177,7 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
         </MDBox>
 
         {/* 📝 Campos Principales */}
-        <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
+        <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>
           <TextField
             label="N° Comprobante"
             name="numero_comprobante"
@@ -203,7 +203,7 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
           </FormControl>
         </MDBox>
 
-        <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
+        <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>
           <TextField
             label="Fecha Comprobante"
             type="date"
@@ -228,7 +228,7 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
           />
         </MDBox>
 
-        <MDBox sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
+        <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>
           <TextField
             label="RUC/DNI"
             name="proveedor_ruc_dni"
@@ -256,11 +256,11 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
 
             <TableContainer component={Paper} sx={{ mt: 1 }}>
               <Table size="small">
-                <TableHead sx={{ bgcolor: '#ffcc80' }}>
+                <TableHead sx={{ bgcolor: '#f5f7fa' }}>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 'bold' }}>Tipo Viático</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                      Monto (S/.)
+                      Monto
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -288,10 +288,10 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
                       </TableCell>
                     </TableRow>
                   ))}
-                  <TableRow sx={{ bgcolor: '#e0f2f1', fontWeight: 'bold' }}>
+                  <TableRow sx={{ bgcolor: '#f5f7fa', fontWeight: 'bold' }}>
                     <TableCell sx={{ fontWeight: 'bold' }}>TOTAL</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                      S/. {calcularTotalDetalles().toFixed(2)}
+                      {calcularTotalDetalles().toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </TableCell>
                   </TableRow>
                 </TableBody>

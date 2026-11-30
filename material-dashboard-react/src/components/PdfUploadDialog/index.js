@@ -27,6 +27,7 @@ import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
+import { API_BASE_URL } from 'services/api';
 
 function PdfUploadDialog({ open, onClose, onExtractedData }) {
   const [file, setFile] = useState(null);
@@ -65,7 +66,7 @@ function PdfUploadDialog({ open, onClose, onExtractedData }) {
       }
 
       // Subir y extraer datos del PDF
-      const response = await fetch('http://localhost:5000/api/pdf/extract-certification', {
+      const response = await fetch(`${API_BASE_URL}/pdf/extract-certification`, {
         method: 'POST',
         body: formData,
         headers: {
@@ -276,12 +277,12 @@ function PdfUploadDialog({ open, onClose, onExtractedData }) {
                       <TableBody>
                         <TableRow>
                           <TableCell sx={{ fontWeight: 'bold', width: '40%' }}>Número</TableCell>
-                          <TableCell>{extractedData.meta_info.numero}</TableCell>
+                          <TableCell>{extractedData.meta_info?.numero || 'No detectado'}</TableCell>
                         </TableRow>
                         <TableRow>
                           <TableCell sx={{ fontWeight: 'bold' }}>Período</TableCell>
                           <TableCell>
-                            {extractedData.meta_info.periodo ? (
+                            {extractedData.meta_info?.periodo ? (
                               <span style={{ 
                                 backgroundColor: '#4caf50', 
                                 color: 'white', 
@@ -289,7 +290,7 @@ function PdfUploadDialog({ open, onClose, onExtractedData }) {
                                 borderRadius: '4px',
                                 fontWeight: 'bold'
                               }}>
-                                {extractedData.meta_info.periodo}
+                                {extractedData.meta_info?.periodo}
                               </span>
                             ) : (
                               <span style={{ color: '#ff9800' }}>No definido</span>
@@ -298,7 +299,7 @@ function PdfUploadDialog({ open, onClose, onExtractedData }) {
                         </TableRow>
                         <TableRow>
                           <TableCell sx={{ fontWeight: 'bold' }}>Descripción</TableCell>
-                          <TableCell>{extractedData.meta_info.descripcion}</TableCell>
+                          <TableCell>{extractedData.meta_info?.descripcion || 'No detectada'}</TableCell>
                         </TableRow>
                       </TableBody>
                     </Table>

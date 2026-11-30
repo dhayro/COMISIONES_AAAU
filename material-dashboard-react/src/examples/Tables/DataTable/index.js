@@ -224,7 +224,7 @@ function DataTable({
                     py={0.5}
                   >
                     <MDTypography variant="caption" fontWeight="bold" color="secondary">
-                      {typeof cell.column.Header === 'string' ? cell.column.Header : ''}
+                      {cell.column.mobileLabel || (typeof cell.column.Header === 'string' ? cell.column.Header : '')}
                     </MDTypography>
                     <MDBox sx={{ textAlign: 'right', fontSize: '0.875rem', minWidth: 0 }}>{cell.render('Cell')}</MDBox>
                   </MDBox>

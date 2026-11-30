@@ -409,7 +409,7 @@ function GestionProveedor() {
       {/* Dialog para crear/editar */}
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>
-        <DialogContent sx={{ pt: 3, pb: 2 }}>
+        <DialogContent sx={{ pt: 4, pb: 2 }}>
           {/* Búsqueda por RUC/DNI - solo en creación */}
           {!editingId && (
             <Box sx={{ display: 'flex', gap: 1, mb: 3, pb: 2, borderBottom: '1px solid #e0e0e0' }}>

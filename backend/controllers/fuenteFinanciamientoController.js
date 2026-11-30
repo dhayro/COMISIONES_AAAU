@@ -12,7 +12,7 @@ const obtenerFuentes = async (req, res) => {
     const connection = await pool.getConnection();
     try {
       const [fuentes] = await connection.query(
-        'SELECT id, nombre, abreviatura, descripcion, activo FROM fuentes_financiamiento ORDER BY nombre'
+        'SELECT id, nombre, abreviatura, codigo, descripcion, activo FROM fuentes_financiamiento ORDER BY nombre'
       );
       res.status(200).json(fuentes);
     } finally {
@@ -30,7 +30,7 @@ const obtenerFuentePorId = async (req, res) => {
     const connection = await pool.getConnection();
     try {
       const [fuente] = await connection.query(
-        'SELECT id, nombre, abreviatura, descripcion, activo FROM fuentes_financiamiento WHERE id = ?',
+        'SELECT id, nombre, abreviatura, codigo, descripcion, activo FROM fuentes_financiamiento WHERE id = ?',
         [id]
       );
 
@@ -51,6 +51,7 @@ const obtenerFuentePorId = async (req, res) => {
 const crearFuente = async (req, res) => {
   try {
     const { nombre, abreviatura, descripcion } = req.body;
+    const codigo = req.body.codigo ? String(req.body.codigo).trim() || null : null;
 
     if (!nombre || !nombre.trim()) {
       return res.status(400).json({ error: 'El nombre es requerido' });
@@ -75,14 +76,15 @@ const crearFuente = async (req, res) => {
       }
 
       const result = await connection.query(
-        'INSERT INTO fuentes_financiamiento (nombre, abreviatura, descripcion, activo) VALUES (?, ?, ?, 1)',
-        [nombre.trim(), abreviatura.toUpperCase().trim(), descripcion?.trim() || null]
+        'INSERT INTO fuentes_financiamiento (nombre, abreviatura, codigo, descripcion, activo) VALUES (?, ?, ?, ?, 1)',
+        [nombre.trim(), abreviatura.toUpperCase().trim(), codigo, descripcion?.trim() || null]
       );
 
       res.status(201).json({
         id: result[0].insertId,
         nombre: nombre.trim(),
         abreviatura: abreviatura.toUpperCase().trim(),
+        codigo,
         descripcion: descripcion?.trim() || null,
         activo: 1,
       });
@@ -104,6 +106,7 @@ const actualizarFuente = async (req, res) => {
   try {
     const { id } = req.params;
     const { nombre, abreviatura, descripcion, activo } = req.body;
+    const codigo = req.body.codigo ? String(req.body.codigo).trim() || null : null;
 
     if (!nombre || !nombre.trim()) {
       return res.status(400).json({ error: 'El nombre es requerido' });
@@ -138,14 +141,15 @@ const actualizarFuente = async (req, res) => {
       }
 
       await connection.query(
-        'UPDATE fuentes_financiamiento SET nombre = ?, abreviatura = ?, descripcion = ?, activo = ? WHERE id = ?',
-        [nombre.trim(), abreviatura.toUpperCase().trim(), descripcion?.trim() || null, activo !== false ? 1 : 0, id]
+        'UPDATE fuentes_financiamiento SET nombre = ?, abreviatura = ?, codigo = ?, descripcion = ?, activo = ? WHERE id = ?',
+        [nombre.trim(), abreviatura.toUpperCase().trim(), codigo, descripcion?.trim() || null, activo !== false ? 1 : 0, id]
       );
 
       res.status(200).json({
         id: parseInt(id),
         nombre: nombre.trim(),
         abreviatura: abreviatura.toUpperCase().trim(),
+        codigo,
         descripcion: descripcion?.trim() || null,
         activo: activo !== false ? 1 : 0,
       });

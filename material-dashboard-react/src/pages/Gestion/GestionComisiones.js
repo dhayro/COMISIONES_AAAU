@@ -1587,7 +1587,7 @@ function GestionComisiones() {
           <DialogTitle sx={{ fontWeight: 'bold', pb: 1 }}>
             {editingId ? 'Editar Comisión' : 'Crear Nueva Comisión'}
           </DialogTitle>
-          <DialogContent sx={{ pt: 3, pb: 2, maxHeight: '80vh', overflowY: 'auto' }}>
+          <DialogContent sx={{ pt: 4, pb: 2 }}>
             {editingId &&
               formData.aprobacion_estado === 'PENDIENTE_APROBACION' &&
               items.find((c) => c.id === editingId)?.aprobacion_estado === 'RECHAZADA' && (
@@ -2215,7 +2215,7 @@ function GestionComisiones() {
                           {
                             Header: 'Descripción/Observación',
                             accessor: 'descripcion',
-                            width: '16%',
+                            width: '18%',
                             // eslint-disable-next-line react/prop-types
                             Cell: ({ row: { original, index } }) => {
                               // eslint-disable-next-line react/prop-types
@@ -2346,6 +2346,7 @@ function GestionComisiones() {
                             Header: 'Acciones',
                             accessor: 'acciones',
                             width: '8%',
+                            disableSortBy: true,
                             align: 'center',
                             // eslint-disable-next-line react/prop-types
                             Cell: ({ row: { original } }) => {
@@ -2357,7 +2358,7 @@ function GestionComisiones() {
                                 (c) => c.id === original.clasificador_id
                               );
                               return (
-                                <MDBox display="flex" justifyContent="flex-end" gap={0.5}>
+                                <MDBox display="flex" justifyContent="center" gap={0.5}>
                                   <Tooltip title="Editar descripción">
                                     <IconButton
                                       size="small"
@@ -2422,8 +2423,12 @@ function GestionComisiones() {
                           };
                         }),
                       }}
-                      isSorted={false}
+                      isSorted
+                      canSearch
+                      entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
+                      showTotalEntries
                       noEndBorder
+                      vistaMovil
                     />
                   </Card>
                   <MDBox
@@ -2468,9 +2473,9 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleCloseDialog} disabled={loading}>
+            <MDButton variant="outlined" color="secondary" onClick={handleCloseDialog} disabled={loading}>
               Cancelar
-            </Button>
+            </MDButton>
             <MDButton variant="contained" color="info" onClick={handleGuardar} disabled={loading}>
               Guardar
             </MDButton>
@@ -2647,6 +2652,7 @@ function GestionComisiones() {
                       </div>
                     ),
                     accessor: `partida_${p.partida}`,
+                    mobileLabel: p.partida,
                     width: `${70 / (partidasUnicas.length + 1)}%`,
                     Cell: ({ row: { original } }) => {
                       const valor = original[`partida_${p.partida}`] || 0;
@@ -2671,7 +2677,7 @@ function GestionComisiones() {
                             }}
                           >
                             {valor > 0
-                              ? valor.toLocaleString('es-ES', {
+                              ? valor.toLocaleString('es-PE', {
                                   minimumFractionDigits: 2,
                                   maximumFractionDigits: 2,
                                 })
@@ -2711,7 +2717,7 @@ function GestionComisiones() {
                                 textAlign: 'right',
                               }}
                             >
-                              {valor.toLocaleString('es-ES', {
+                              {valor.toLocaleString('es-PE', {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}
@@ -2738,7 +2744,7 @@ function GestionComisiones() {
                               textAlign: 'right',
                             }}
                           >
-                            {valor.toLocaleString('es-ES', {
+                            {valor.toLocaleString('es-PE', {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}
@@ -2764,6 +2770,7 @@ function GestionComisiones() {
                       entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                       showTotalEntries
                       noEndBorder
+                      vistaMovil
                     />
                   </Card>
                 );
@@ -2803,7 +2810,7 @@ function GestionComisiones() {
           }}
         >
           <DialogTitle>Asignar Presupuesto</DialogTitle>
-          <DialogContent sx={{ pt: 3, maxHeight: '70vh', overflowY: 'auto' }}>
+          <DialogContent sx={{ pt: 4 }}>
             <MDBox display="flex" flexDirection="column" gap={2}>
               <TextField
                 label="Número de Documento"
@@ -2851,24 +2858,12 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleCerrarPresupuesto} color="secondary">
+            <MDButton variant="outlined" color="secondary" onClick={handleCerrarPresupuesto}>
               Cancelar
-            </Button>
-            <Button
-              onClick={handleGuardarPresupuesto}
-              color="primary"
-              variant="outlined"
-              sx={{
-                borderColor: '#667eea',
-                color: '#667eea',
-                '&:hover': {
-                  backgroundColor: '#f0f3ff',
-                  borderColor: '#667eea',
-                },
-              }}
-            >
+            </MDButton>
+            <MDButton variant="contained" color="info" onClick={handleGuardarPresupuesto}>
               Asignar Presupuesto
-            </Button>
+            </MDButton>
           </DialogActions>
         </Dialog>
 
@@ -2889,7 +2884,7 @@ function GestionComisiones() {
           <DialogTitle>
             {`Asignar Presupuesto en Masa (${comisionesSeleccionadas.length})`}
           </DialogTitle>
-          <DialogContent sx={{ pt: 3, maxHeight: '70vh', overflowY: 'auto' }}>
+          <DialogContent sx={{ pt: 4 }}>
             <MDBox display="flex" flexDirection="column" gap={2}>
               <MDTypography variant="body2" color="textSecondary">
                 Se asignará el presupuesto a {comisionesSeleccionadas.length} comisión(es).
@@ -2940,24 +2935,12 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setOpenPresupuestoMasivo(false)} color="secondary">
+            <MDButton variant="outlined" color="secondary" onClick={() => setOpenPresupuestoMasivo(false)}>
               Cancelar
-            </Button>
-            <Button
-              onClick={handleAsignarPresupuestoMasivo}
-              color="primary"
-              variant="outlined"
-              sx={{
-                borderColor: '#ff9800',
-                color: '#ff9800',
-                '&:hover': {
-                  backgroundColor: '#fff3e0',
-                  borderColor: '#ff9800',
-                },
-              }}
-            >
+            </MDButton>
+            <MDButton variant="contained" color="info" onClick={handleAsignarPresupuestoMasivo}>
               Asignar a {comisionesSeleccionadas.length}
-            </Button>
+            </MDButton>
           </DialogActions>
         </Dialog>
 
@@ -2969,7 +2952,7 @@ function GestionComisiones() {
           fullWidth
         >
           <DialogTitle>Editar Descripción/Observación</DialogTitle>
-          <DialogContent sx={{ pt: 3, maxHeight: '70vh', overflowY: 'auto' }}>
+          <DialogContent sx={{ pt: 4 }}>
             <MDBox display="flex" flexDirection="column" gap={2}>
               <TextField
                 label="Descripción"
@@ -3004,10 +2987,12 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setOpenEditComisionado(false)} color="secondary">
+            <MDButton variant="outlined" color="secondary" onClick={() => setOpenEditComisionado(false)}>
               Cancelar
-            </Button>
-            <Button
+            </MDButton>
+            <MDButton
+              variant="contained"
+              color="info"
               onClick={() => {
                 // Actualizar el comisionado en la lista
                 const comisionadoIndex = comisionados.findIndex(
@@ -3028,7 +3013,7 @@ function GestionComisiones() {
               variant="contained"
             >
               Guardar
-            </Button>
+            </MDButton>
           </DialogActions>
         </Dialog>
       </MDBox>

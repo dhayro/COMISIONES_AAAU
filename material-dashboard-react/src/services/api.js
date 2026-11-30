@@ -32,6 +32,29 @@ const apiService = {
     return await response.json();
   },
 
+  // Atajos HTTP usados por varias pantallas (get/post/put/delete)
+  get(endpoint) {
+    return this.request(endpoint);
+  },
+
+  post(endpoint, body) {
+    return this.request(endpoint, {
+      method: 'POST',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  },
+
+  put(endpoint, body) {
+    return this.request(endpoint, {
+      method: 'PUT',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  },
+
+  delete(endpoint) {
+    return this.request(endpoint, { method: 'DELETE' });
+  },
+
   // ========== AUTENTICACIÓN ==========
   async registrar(datos) {
     return this.request('/auth/registrar', {

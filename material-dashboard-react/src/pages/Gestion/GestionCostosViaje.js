@@ -271,7 +271,7 @@ function GestionCostosViaje() {
 
         <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
           <DialogTitle>{editingId ? 'Editar Costo de Viaje' : 'Nuevo Costo de Viaje'}</DialogTitle>
-          <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <DialogContent sx={{ pt: 4, pb: 2 }}>
             {error && (
               <Alert severity="error" sx={{ mb: 2 }}>
                 {error}

@@ -192,7 +192,7 @@ function GestionFeriados() {
 
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
         <DialogTitle>Nuevo Feriado</DialogTitle>
-        <DialogContent sx={{ pt: 3, pb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <DialogContent sx={{ pt: 4, pb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField
             fullWidth
             label="Fecha"

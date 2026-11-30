@@ -373,7 +373,7 @@ function GestionUsuarios() {
 
         <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
           <DialogTitle>{editingId ? 'Editar Usuario' : 'Nuevo Usuario'}</DialogTitle>
-          <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <DialogContent sx={{ pt: 4, pb: 2 }}>
             {error && (
               <Alert severity="error" sx={{ mb: 2 }}>
                 {error}

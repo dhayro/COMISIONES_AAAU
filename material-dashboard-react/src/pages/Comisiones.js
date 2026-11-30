@@ -216,7 +216,7 @@ function Comisiones() {
       {/* Dialog para crear/editar */}
       <Dialog open={openDialog} onClose={handleCerrarDialog} maxWidth="sm" fullWidth>
         <DialogTitle>{editando ? 'Editar Comisión' : 'Nueva Comisión'}</DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
+        <DialogContent sx={{ pt: 4 }}>
           <TextField
             fullWidth
             label="Ámbito"

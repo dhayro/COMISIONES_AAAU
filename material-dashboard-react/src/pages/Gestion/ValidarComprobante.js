@@ -881,7 +881,7 @@ function ValidarComprobante() {
           📋 Comprobantes del ANEXO 3
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 2, maxHeight: '80vh', overflowY: 'auto' }}>
+        <DialogContent sx={{ pt: 4 }}>
           {formatoSeleccionado && (
             <>
               {/* Panel de Información */}
@@ -943,86 +943,136 @@ function ValidarComprobante() {
                   <Alert severity="info">Sin comprobantes registrados</Alert>
                 ) : (
                   <>
-                    {/* Tabla HTML pura - SIN PAGINACIÓN */}
-                    <div style={{ overflowX: 'auto', marginBottom: '20px' }}>
-                      <table style={{
-                        width: '100%',
-                        borderCollapse: 'collapse',
-                        fontSize: '0.9rem',
-                        border: '1px solid #ddd'
-                      }}>
-                        <thead>
-                          <tr style={{ backgroundColor: '#f5f5f5', borderBottom: '2px solid #ddd' }}>
-                            <th style={{ padding: '12px', textAlign: 'center', fontWeight: '600', border: '1px solid #ddd', width: '3%' }}>
-                              <input
-                                type="checkbox"
-                                checked={seleccionados.length === comprobantesExistentes.filter(c =>
-                                  c.tipo_comprobante_nombre !== 'DECLARACION JURADA' &&
-                                  c.tipo_comprobante_nombre !== 'OTROS DOCUMENTOS'
-                                ).length && comprobantesExistentes.filter(c =>
-                                  c.tipo_comprobante_nombre !== 'DECLARACION JURADA' &&
-                                  c.tipo_comprobante_nombre !== 'OTROS DOCUMENTOS'
-                                ).length > 0}
-                                onChange={handleToggleSeleccionarTodos}
-                                style={{ cursor: 'pointer' }}
-                              />
-                            </th>
-                            <th style={{ padding: '12px', textAlign: 'center', fontWeight: '600', border: '1px solid #ddd', width: '4%' }}>Nº</th>
-                            <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', border: '1px solid #ddd', width: '14%' }}>RUC Emisor</th>
-                            <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', border: '1px solid #ddd', width: '16%' }}>Tipo Comprobante</th>
-                            <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600', border: '1px solid #ddd', width: '13%' }}>Nº Comprobante</th>
-                            <th style={{ padding: '12px', textAlign: 'center', fontWeight: '600', border: '1px solid #ddd', width: '11%' }}>Fecha</th>
-                            <th style={{ padding: '12px', textAlign: 'right', fontWeight: '600', border: '1px solid #ddd', width: '11%' }}>Total</th>
-                            <th style={{ padding: '12px', textAlign: 'center', fontWeight: '600', border: '1px solid #ddd', width: '11%' }}>Estado</th>
-                            <th style={{ padding: '12px', textAlign: 'center', fontWeight: '600', border: '1px solid #ddd', width: '17%' }}>Validar / Imprimir</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {comprobantesExistentes.filter(c =>
+                    {/* Tabla de comprobantes del Anexo 3 (DataTable estándar) */}
+                    <MDBox className="tabla-responsive" sx={{ mb: 2 }}>
+                      <DataTable
+                        table={{
+                          columns: [
+                            {
+                              Header: (
+                                <input
+                                  type="checkbox"
+                                  checked={seleccionados.length === comprobantesExistentes.filter(c =>
                             c.tipo_comprobante_nombre !== 'DECLARACION JURADA' &&
                             c.tipo_comprobante_nombre !== 'OTROS DOCUMENTOS'
-                          ).map((comprobante, index) => (
-                            <tr key={comprobante.id || index} style={{
-                              backgroundColor: index % 2 === 0 ? '#fff' : '#fafafa',
-                              borderBottom: '1px solid #eee'
-                            }}>
-                              <td style={{ padding: '10px', textAlign: 'center', border: '1px solid #eee' }}>
-                                {!['VALIDADO', 'MANUAL'].includes(comprobante.estado_rendicion) && (<input
-                                  type="checkbox"
-                                  checked={seleccionados.includes(comprobante.id)}
-                                  onChange={() => handleToggleSeleccionar(comprobante.id)}
+                          ).filter((c) => !['VALIDADO', 'MANUAL'].includes(c.estado_rendicion)).length && seleccionados.length > 0}
+                                  onChange={handleToggleSeleccionarTodos}
                                   style={{ cursor: 'pointer' }}
-                                />)}
-                              </td>
-                              <td style={{ padding: '10px', textAlign: 'center', fontWeight: '600', color: '#667eea', border: '1px solid #eee' }}>{index + 1}</td>
-                              <td style={{ padding: '10px', fontWeight: '600', color: '#2c3e50', border: '1px solid #eee' }}>{comprobante.proveedor_ruc || '-'}</td>
-                              <td style={{ padding: '10px', fontSize: '0.9rem', fontWeight: '500', border: '1px solid #eee' }}>{comprobante.tipo_comprobante_nombre || 'N/A'}</td>
-                              <td style={{ padding: '10px', fontWeight: '600', color: '#2c3e50', border: '1px solid #eee' }}>{comprobante.numero_comprobante || '-'}</td>
-                              <td style={{ padding: '10px', textAlign: 'center', border: '1px solid #eee', fontSize: '0.9rem' }}>
-                                {comprobante.fecha_comprobante ? new Date(comprobante.fecha_comprobante.split('T')[0]).toLocaleDateString('es-PE') : '-'}
-                              </td>
-                              <td style={{ padding: '10px', textAlign: 'right', fontWeight: '700', color: '#27ae60', border: '1px solid #eee' }}>
-                                S/. {parseFloat(comprobante.monto || 0).toFixed(2)}
-                              </td>
-                              <td style={{ padding: '10px', textAlign: 'center', border: '1px solid #eee' }}>
-                                {comprobante.estado_rendicion === 'VALIDADO' ? (<Chip size="small" label="Validado" color="success" />)
-                                  : comprobante.estado_rendicion === 'MANUAL' ? (<Chip size="small" label="Manual" color="info" />)
-                                  : (<Chip size="small" label="Pendiente" color="warning" variant="outlined" />)}
-                              </td>
-                              <td style={{ padding: '10px', textAlign: 'center', border: '1px solid #eee' }}>
-                                {comprobante.estado_rendicion === 'VALIDADO' ? (<Tooltip title="Imprimir"><span><IconButton size="small" color="warning" onClick={() => imprimirResultado({ mensaje: comprobante.validacion_mensaje || 'Comprobante validado (resultado no registrado)' })} sx={{ backgroundColor: '#fff3e0', '&:hover': { backgroundColor: '#ffe0b2' }, '&.Mui-disabled': { backgroundColor: '#f5f5f5' } }}><PrintIcon fontSize="small" /></IconButton></span></Tooltip>) : comprobante.estado_rendicion === 'MANUAL' ? null : (<Tooltip title="Validar en SUNAT">
+                                />
+                              ),
+                              accessor: 'seleccionar',
+                              width: '4%',
+                              mobileLabel: 'Seleccionar',
+                              disableSortBy: true,
+                              // eslint-disable-next-line react/prop-types
+                              Cell: ({ row: { original } }) =>
+                                !['VALIDADO', 'MANUAL'].includes(original.estado_rendicion) ? (
+                                  <input
+                                    type="checkbox"
+                                    checked={seleccionados.includes(original.id)}
+                                    onChange={() => handleToggleSeleccionar(original.id)}
+                                    style={{ cursor: 'pointer' }}
+                                  />
+                                ) : null,
+                            },
+                            {
+                              Header: 'Nº',
+                              accessor: 'item',
+                              width: '5%',
+                              disableSortBy: true,
+                              // eslint-disable-next-line react/prop-types
+                              Cell: ({ row }) => row.index + 1,
+                            },
+                            { Header: 'RUC Emisor', accessor: 'proveedor_ruc', width: '13%' },
+                            { Header: 'Tipo Comprobante', accessor: 'tipo_comprobante_nombre', width: '15%' },
+                            { Header: 'Nº Comprobante', accessor: 'numero_comprobante', width: '13%' },
+                            {
+                              Header: 'Fecha',
+                              accessor: 'fecha_comprobante',
+                              width: '10%',
+                              align: 'center',
+                              // eslint-disable-next-line react/prop-types
+                              Cell: ({ value }) => (value ? new Date(value.split('T')[0]).toLocaleDateString('es-PE') : '-'),
+                            },
+                            {
+                              Header: 'Total',
+                              accessor: 'monto',
+                              width: '10%',
+                              align: 'right',
+                              // eslint-disable-next-line react/prop-types
+                              Cell: ({ value }) =>
+                                Number(value || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                            },
+                            {
+                              Header: 'Estado',
+                              accessor: 'estado_rendicion',
+                              width: '10%',
+                              align: 'center',
+                              // eslint-disable-next-line react/prop-types
+                              Cell: ({ value }) =>
+                                value === 'VALIDADO' ? (
+                                  <MDBadge badgeContent="Validado" color="success" variant="gradient" size="sm" />
+                                ) : value === 'MANUAL' ? (
+                                  <MDBadge badgeContent="Manual" color="info" variant="gradient" size="sm" />
+                                ) : (
+                                  <MDBadge badgeContent="Pendiente" color="warning" variant="gradient" size="sm" />
+                                ),
+                            },
+                            {
+                              Header: 'Validar / Imprimir',
+                              accessor: 'acciones',
+                              width: '20%',
+                              align: 'center',
+                              disableSortBy: true,
+                              // eslint-disable-next-line react/prop-types
+                              Cell: ({ row: { original: comprobante } }) => {
+                                if (comprobante.estado_rendicion === 'VALIDADO') {
+                                  return (
+                                    <Tooltip title="Imprimir">
+                                      <span>
+                                        <IconButton
+                                          size="small"
+                                          color="warning"
+                                          onClick={() => imprimirResultado({ mensaje: comprobante.validacion_mensaje || 'Comprobante validado (resultado no registrado)' })}
+                                          sx={{ backgroundColor: '#fff3e0', '&:hover': { backgroundColor: '#ffe0b2' } }}
+                                        >
+                                          <PrintIcon fontSize="small" />
+                                        </IconButton>
+                                      </span>
+                                    </Tooltip>
+                                  );
+                                }
+                                if (comprobante.estado_rendicion === 'MANUAL') return null;
+                                return (
+                                  <Tooltip title="Validar en SUNAT">
                                     <span>
-                                      <IconButton size="small" color="success" onClick={() => validarEnSunat(comprobante)} disabled={loadingSunat} sx={{ backgroundColor: '#e8f5e9', '&:hover': { backgroundColor: '#c8e6c9' }, '&.Mui-disabled': { backgroundColor: '#f5f5f5' } }}>
+                                      <IconButton
+                                        size="small"
+                                        color="success"
+                                        onClick={() => validarEnSunat(comprobante)}
+                                        disabled={loadingSunat}
+                                        sx={{ backgroundColor: '#e8f5e9', '&:hover': { backgroundColor: '#c8e6c9' } }}
+                                      >
                                         <CheckCircleIcon fontSize="small" />
                                       </IconButton>
                                     </span>
-                                  </Tooltip>)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                                  </Tooltip>
+                                );
+                              },
+                            },
+                          ],
+                          rows: comprobantesExistentes.filter(c =>
+                            c.tipo_comprobante_nombre !== 'DECLARACION JURADA' &&
+                            c.tipo_comprobante_nombre !== 'OTROS DOCUMENTOS'
+                          ),
+                        }}
+                        isSorted={false}
+                        entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
+                        showTotalEntries
+                        noEndBorder
+                        vistaMovil
+                      />
+                    </MDBox>
 
                     {/* Botón Validar Seleccionados */}
                     <MDBox sx={{ mt: 2, display: 'flex', gap: 1 }}>
@@ -1103,7 +1153,7 @@ function ValidarComprobante() {
           📋 Validación en SUNAT
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 3 }}>
+        <DialogContent sx={{ pt: 4 }}>
           {loadingSunat ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
               <CircularProgress />

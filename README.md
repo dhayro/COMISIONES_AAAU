@@ -323,6 +323,42 @@ npm run eject
 
 ---
 
+## 🌐 **DESPLIEGUE EN PRODUCCIÓN**
+
+Cada vez que cambie el frontend o el backend en producción, sigue estos pasos.
+
+### **1. Actualizar el código**
+```powershell
+cd D:COMISIONES_AAAU
+git pull origin main
+```
+
+### **2. Frontend: compilar y reiniciar el servidor**
+```powershell
+cd D:COMISIONES_AAAUmaterial-dashboard-react
+npm install          # solo si cambiaron las dependencias (package.json)
+npm run build        # debe terminar con "Compiled successfully"
+npx serve -s build -l 3001
+```
+- `npm run build` regenera la carpeta `build/`, que es la que sirve el sitio.
+- Si el servidor corre con otro gestor (pm2, servicio de Windows o `.bat`), reinícialo con ese gestor.
+- Tras desplegar, abre el sitio con **Ctrl+F5**. Para confirmar la versión, en F12 → Red busca el archivo `main.*.js` nuevo.
+
+### **3. Backend: reiniciar el proceso**
+```powershell
+cd D:COMISIONES_AAAUackend
+npm install          # solo si cambiaron las dependencias
+npm start
+```
+- Los cambios en `backend/` no se aplican hasta reiniciar el proceso de Node.
+- Revisa si hay migraciones SQL nuevas en `backend/migrations/` antes de reiniciar.
+
+### **4. Verificación rápida**
+- Inicia sesión y abre Gestión de Comisiones, Certificaciones y Emisión de Formatos.
+- Revisa un modal (por ejemplo, Asignar Presupuesto) y la tabla en un celular o con el modo móvil de F12.
+
+---
+
 ## 📊 **REPORTE DE COMISIONES**
 
 ### Próximas Implementaciones:

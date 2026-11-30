@@ -24,8 +24,10 @@ const { size } = typography;
 const dialogTitle = {
   styleOverrides: {
     root: {
-      padding: pxToRem(16),
-      fontSize: size.xl,
+      padding: `${pxToRem(16)} ${pxToRem(24)}`,
+      fontSize: pxToRem(18),
+      fontWeight: 600,
+      borderBottom: '1px solid #e0e0e0',
     },
   },
 };
