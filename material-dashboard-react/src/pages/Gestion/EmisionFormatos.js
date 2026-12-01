@@ -2146,6 +2146,21 @@ function EmisionFormatos() {
   };
 
   // 🆕 Función para agregar una ruta
+  // Rango de fechas (YYYY-MM-DD) de la comisión: en Rendir usa el formato seleccionado; en Emisión, el formulario
+  const rangoFechasComision = () => {
+    const diaLima = (v) => (v ? convertirAHorarioPerú(new Date(v)).slice(0, 10) : '');
+    if (formatoSeleccionadoParaRendir) {
+      return {
+        salida: diaLima(formatoSeleccionadoParaRendir.fecha_salida),
+        retorno: diaLima(formatoSeleccionadoParaRendir.fecha_retorno),
+      };
+    }
+    return {
+      salida: String(formValues.fecha_salida || '').slice(0, 10),
+      retorno: String(formValues.fecha_retorno || '').slice(0, 10),
+    };
+  };
+
   const handleAgregarRuta = async () => {
     // Validar campos requeridos
     if (!datosRuta.origen.trim() || !datosRuta.destino.trim() || !datosRuta.fecha_salida || !datosRuta.fecha_llegada) {
@@ -2184,8 +2199,7 @@ function EmisionFormatos() {
       const [a, m, d] = String(s || '').split('-');
       return d && m && a ? `${d}/${m}/${a}` : '-';
     };
-    const salidaComision = diaDe(formValues.fecha_salida);
-    const retornoComision = diaDe(formValues.fecha_retorno);
+    const { salida: salidaComision, retorno: retornoComision } = rangoFechasComision();
     const fueraDeRango =
       (salidaComision && diaDe(datosRuta.fecha_salida) < salidaComision) ||
       (retornoComision && diaDe(datosRuta.fecha_llegada) > retornoComision);
@@ -6974,8 +6988,7 @@ function EmisionFormatos() {
                             Cell: ({ row }) => {
                               const r = row.original;
                               const dia = (v) => (v ? convertirAHorarioPerú(new Date(v)).slice(0, 10) : '');
-                              const cs = String(formValues.fecha_salida || '').slice(0, 10);
-                              const cr = String(formValues.fecha_retorno || '').slice(0, 10);
+                              const { salida: cs, retorno: cr } = rangoFechasComision();
                               const fuera = (cs && dia(r.fecha_salida) < cs) || (cr && dia(r.fecha_llegada) > cr);
                               return fuera ? (
                                 <span title="Fuera del rango de fechas de la comisión (responsabilidad del usuario)" style={{ color: '#f39c12', fontWeight: 'bold' }}>
