@@ -6846,6 +6846,20 @@ function EmisionFormatos() {
                   <TextField disabled fullWidth label="Comisionado" value={formatoSeleccionadoParaRendir.usuario_nombre || ''} size="small" />
                   <TextField disabled fullWidth label="Lugar" value={formatoSeleccionadoParaRendir.lugar || ''} size="small" />
                   <TextField disabled fullWidth label="Monto Total" value={`S/. ${parseFloat(formatoSeleccionadoParaRendir.monto || 0).toFixed(2)}`} size="small" />
+                  <TextField
+                    disabled
+                    fullWidth
+                    label="Fecha de salida"
+                    value={formatoSeleccionadoParaRendir.fecha_salida ? convertirAHorarioPerú(new Date(formatoSeleccionadoParaRendir.fecha_salida)).slice(0, 10).split('-').reverse().join('/') : ''}
+                    size="small"
+                  />
+                  <TextField
+                    disabled
+                    fullWidth
+                    label="Fecha de retorno"
+                    value={formatoSeleccionadoParaRendir.fecha_retorno ? convertirAHorarioPerú(new Date(formatoSeleccionadoParaRendir.fecha_retorno)).slice(0, 10).split('-').reverse().join('/') : ''}
+                    size="small"
+                  />
                   <TextField disabled fullWidth label="SIAF" value={formatoSeleccionadoParaRendir.numero_siaf || ''} size="small" />
                   <TextField disabled fullWidth label="CUT" value={formatoSeleccionadoParaRendir.numero_cut || ''} size="small" />
                 </MDBox>
