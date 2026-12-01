@@ -6874,8 +6874,8 @@ function EmisionFormatos() {
                     value={formatoSeleccionadoParaRendir.fecha_retorno ? convertirAHorarioPerú(new Date(formatoSeleccionadoParaRendir.fecha_retorno)).slice(0, 10).split('-').reverse().join('/') : ''}
                     size="small"
                   />
-                  <TextField disabled fullWidth label="SIAF" value={formatoSeleccionadoParaRendir.numero_siaf || ''} size="small" />
-                  <TextField disabled fullWidth label="CUT" value={formatoSeleccionadoParaRendir.numero_cut || ''} size="small" />
+                  <TextField disabled fullWidth label="SIAF" value={(formatoSeleccionadoParaRendir.formato_existente || formatoSeleccionadoParaRendir).numero_siaf || ''} size="small" />
+                  <TextField disabled fullWidth label="CUT" value={(formatoSeleccionadoParaRendir.formato_existente || formatoSeleccionadoParaRendir).numero_cut || ''} size="small" />
                 </MDBox>
               </MDBox>
 
