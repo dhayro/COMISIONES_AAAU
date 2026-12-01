@@ -19,6 +19,10 @@ const crearRuta = async (req, res) => {
         error: 'Los campos formato_emision_id, origen, fecha_salida, destino y fecha_llegada son obligatorios'
       });
     }
+    // La llegada debe ser posterior a la salida
+    if (new Date(fecha_llegada) <= new Date(fecha_salida)) {
+      return res.status(400).json({ error: 'La fecha de llegada debe ser posterior a la fecha de salida' });
+    }
 
     const ruta = await Ruta.crear({
       formato_emision_id,
@@ -105,6 +109,10 @@ const actualizarRuta = async (req, res) => {
   try {
     const { id } = req.params;
     const { origen, fecha_salida, destino, fecha_llegada, proposito, kilometraje, observaciones } = req.body;
+
+    if (fecha_salida && fecha_llegada && new Date(fecha_llegada) <= new Date(fecha_salida)) {
+      return res.status(400).json({ error: 'La fecha de llegada debe ser posterior a la fecha de salida' });
+    }
 
     const anterior = await Ruta.obtenerPorId(id);
     if (anterior) {

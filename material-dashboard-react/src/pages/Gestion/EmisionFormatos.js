@@ -2178,6 +2178,31 @@ function EmisionFormatos() {
       return;
     }
 
+    // Fuera del rango de fechas de la comisión: se permite, pero se avisa y el usuario asume la responsabilidad
+    const diaDe = (v) => String(v || '').slice(0, 10);
+    const dmy = (s) => {
+      const [a, m, d] = String(s || '').split('-');
+      return d && m && a ? `${d}/${m}/${a}` : '-';
+    };
+    const salidaComision = diaDe(formValues.fecha_salida);
+    const retornoComision = diaDe(formValues.fecha_retorno);
+    const fueraDeRango =
+      (salidaComision && diaDe(datosRuta.fecha_salida) < salidaComision) ||
+      (retornoComision && diaDe(datosRuta.fecha_llegada) > retornoComision);
+    if (fueraDeRango) {
+      const confirmacion = await Swal.fire({
+        icon: 'warning',
+        title: 'Ruta fuera del rango de la comisión',
+        html: `La comisión es del <b>${dmy(salidaComision)}</b> al <b>${dmy(retornoComision)}</b>.<br/>` +
+          `Esta ruta queda fuera de esas fechas. Se permite, pero la responsabilidad es del usuario.`,
+        showCancelButton: true,
+        confirmButtonText: 'Agregar igual',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#f39c12',
+      });
+      if (!confirmacion.isConfirmed) return;
+    }
+
     const cuerpoRuta = {
       origen: datosRuta.origen.trim().toUpperCase(),
       fecha_salida: datosRuta.fecha_salida,
@@ -6930,8 +6955,20 @@ function EmisionFormatos() {
                             accessor: 'item',
                             width: '8%',
                             disableSortBy: true,
+                            // Marca las rutas fuera del rango de fechas de la comisión (responsabilidad del usuario)
                             // eslint-disable-next-line react/prop-types
-                            Cell: ({ row }) => row.index + 1,
+                            Cell: ({ row }) => {
+                              const r = row.original;
+                              const dia = (v) => (v ? convertirAHorarioPerú(new Date(v)).slice(0, 10) : '');
+                              const cs = String(formValues.fecha_salida || '').slice(0, 10);
+                              const cr = String(formValues.fecha_retorno || '').slice(0, 10);
+                              const fuera = (cs && dia(r.fecha_salida) < cs) || (cr && dia(r.fecha_llegada) > cr);
+                              return fuera ? (
+                                <span title="Fuera del rango de fechas de la comisión (responsabilidad del usuario)" style={{ color: '#f39c12', fontWeight: 'bold' }}>
+                                  {row.index + 1} ⚠
+                                </span>
+                              ) : row.index + 1;
+                            },
                           },
                           { Header: 'Origen', accessor: 'origen', width: '20%' },
                           {
