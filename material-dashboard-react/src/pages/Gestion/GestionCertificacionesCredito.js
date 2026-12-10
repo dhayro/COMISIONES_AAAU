@@ -2358,12 +2358,6 @@ function GestionCertificacionesCredito() {
                             size="small"
                             onClick={() => handleEliminarDetalle(detailId)}
                             color="error"
-                            sx={{
-                              borderRadius: '6px',
-                              '&:hover': {
-                                backgroundColor: 'rgba(244, 67, 54, 0.1)',
-                              },
-                            }}
                             sx={{ backgroundColor: '#ffebee', '&:hover': { backgroundColor: '#ffcdd2' } }}
                           >
                             <DeleteIcon fontSize="small" />
