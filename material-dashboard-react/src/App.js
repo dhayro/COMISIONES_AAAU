@@ -65,7 +65,7 @@ function AppContent() {
   const [rtlCache, setRtlCache] = useState(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { usuario } = useAuth();
+  const { usuario, loading } = useAuth();
 
   // Cache for the rtl
   useMemo(() => {
@@ -188,6 +188,16 @@ function AppContent() {
       </Icon>
     </MDBox>
   );
+
+  // Mientras se recupera la sesión guardada no se decide la ruta (así F5 no lleva al Dashboard)
+  if (loading) {
+    return (
+      <ThemeProvider theme={darkMode ? themeDark : theme}>
+        <CssBaseline />
+        {cargandoPagina}
+      </ThemeProvider>
+    );
+  }
 
   // Si no está autenticado, mostrar login
   if (!usuario) {

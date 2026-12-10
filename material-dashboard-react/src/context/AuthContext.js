@@ -28,7 +28,10 @@ export const AuthProvider = ({ children }) => {
       setUsuario(response.usuario);
       setError(null);
     } catch (err) {
-      localStorage.removeItem('authToken');
+      // Solo un token inválido o vencido cierra la sesión; un fallo de red la conserva
+      if (err.status === 401) {
+        localStorage.removeItem('authToken');
+      }
       setUsuario(null);
     } finally {
       setLoading(false);

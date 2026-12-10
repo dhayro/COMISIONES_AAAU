@@ -26,7 +26,9 @@ const apiService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Error en la solicitud');
+      const fallo = new Error(error.error || 'Error en la solicitud');
+      fallo.status = response.status;
+      throw fallo;
     }
 
     return await response.json();
