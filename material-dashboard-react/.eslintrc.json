@@ -1,6 +1,7 @@
 {
   "env": {
     "browser": true,
+    "node": true,
     "es2021": true
   },
   "extends": ["plugin:react/recommended"],
@@ -11,8 +12,14 @@
     "ecmaVersion": 12,
     "sourceType": "module"
   },
-  "plugins": ["react"],
+  "plugins": ["react", "react-hooks"],
   "rules": {
+    "no-undef": "error",
+    "no-dupe-keys": "error",
+    "react/jsx-no-duplicate-props": "error",
+    "react-hooks/rules-of-hooks": "error",
+    "no-unused-vars": "warn",
+    "react-hooks/exhaustive-deps": "warn",
     "react/display-name": "off",
     "react/prop-types": "off",
     "default-param-last": "off",
