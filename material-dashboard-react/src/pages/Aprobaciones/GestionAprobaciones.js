@@ -323,7 +323,7 @@ function GestionAprobaciones() {
             )}
 
             {/* Estadísticas */}
-            <MDBox display="grid" gridTemplateColumns="1fr 1fr 1fr 1fr" gap={2} sx={{ mb: 3 }}>
+            <MDBox display="grid" gap={2} sx={{ mb: 3, gridTemplateColumns: { xs: '1fr 1fr', md: '1fr 1fr 1fr 1fr' } }}>
               <MDBox
                 sx={{
                   backgroundColor: '#fff3cd',

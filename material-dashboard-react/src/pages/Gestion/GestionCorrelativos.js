@@ -291,7 +291,7 @@ function GestionCorrelativos() {
       <DashboardNavbar />
       <MDBox pt={3} px={2} pb={2}>
         <Card>
-          <MDBox mx={2} mt={-3} py={3} px={2} variant="gradient" bgColor="info" borderRadius="lg" coloredShadow="info" display="flex" justifyContent="space-between" alignItems="center">
+          <MDBox mx={2} mt={-3} py={3} px={2} variant="gradient" bgColor="info" borderRadius="lg" coloredShadow="info" display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2}>
             <MDBox>
               <MDTypography variant="h6" color="white" sx={{ textTransform: 'uppercase' }}>
                 Gestión de Controles de Correlativo
@@ -300,7 +300,7 @@ function GestionCorrelativos() {
                 Configura el número inicial de correlativo por usuario y año
               </MDTypography>
             </MDBox>
-            <MDBox display="flex" gap={1}>
+            <MDBox display="flex" gap={1} flexWrap="wrap">
               <MDButton
                 variant="gradient"
                 color="warning"
