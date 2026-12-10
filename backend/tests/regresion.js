@@ -144,6 +144,40 @@ const req = async (metodo, ruta, { token, body } = {}) => {
   const bufPdf = Buffer.from(await pdfCom.arrayBuffer());
   check('Generar PDF de comisión (Puppeteer) -> PDF válido', pdfCom.status === 200 && bufPdf.slice(0, 4).toString() === '%PDF', `[${pdfCom.status}]`);
 
+  // Formatos: la creación es una transacción (cabecera + detalles + presupuesto)
+  const [[dccPrueba]] = await db.query('SELECT id, certificacion_credito_id, clasificador_id FROM detalles_certificacion_credito ORDER BY id LIMIT 1');
+  const [[usuarioPrueba]] = await db.query("SELECT id FROM users WHERE username='t_admin'");
+  const utilizado = async () => Number((await db.query('SELECT monto_utilizado m FROM detalles_certificacion_credito WHERE id=?', [dccPrueba.id]))[0][0].m);
+  const crearFormato = (numero, detalles) => req('POST', '/api/formatos-emisiones', {
+    token: tokenAdmin,
+    body: {
+      usuario_id: usuarioPrueba.id, numero_documento: numero, fecha_emision: '2026-12-01', certificacion_id: dccPrueba.certificacion_credito_id,
+      lugar: 'PRUEBA', modalidad_viaje: 'TERRESTRE', fecha_salida: '2026-12-01', fecha_retorno: '2026-12-02', num_dias: 2,
+      costo_xdia: 0, monto_total: 10, tipo_emision: 'REEMBOLSO', detalles,
+    },
+  });
+  const utilizadoInicial = await utilizado();
+  r = await crearFormato('T-TX-OK', [{ clasificador_id: dccPrueba.clasificador_id, monto: 10, detalles_certificacion_credito_id: dccPrueba.id }]);
+  check('Crear formato con partida de CCP -> 201', r.status === 201, `[${r.status}]`);
+  const utilizadoTrasCrear = await utilizado();
+  check('Crear formato suma al monto utilizado', utilizadoTrasCrear === utilizadoInicial + 10, `${utilizadoInicial} -> ${utilizadoTrasCrear}`);
+  r = await crearFormato('T-TX-FALLA', [
+    { clasificador_id: dccPrueba.clasificador_id, monto: 5, detalles_certificacion_credito_id: dccPrueba.id },
+    { clasificador_id: 999999, monto: 5 },
+  ]);
+  check('Formato con detalle inválido -> 500', r.status === 500, `[${r.status}]`);
+  const [[cabeceras]] = await db.query("SELECT COUNT(*) n FROM formato_emisiones WHERE numero_documento='T-TX-FALLA'");
+  check('Rollback formato: no queda la cabecera a medias', cabeceras.n === 0, `cabeceras=${cabeceras.n}`);
+  check('Rollback formato: monto utilizado intacto', (await utilizado()) === utilizadoTrasCrear, `${utilizadoTrasCrear} -> ${await utilizado()}`);
+  for (const numero of ['T-TX-OK', 'T-TX-FALLA']) {
+    const [fs_] = await db.query('SELECT id FROM formato_emisiones WHERE numero_documento=?', [numero]);
+    for (const { id } of fs_) {
+      await db.query('DELETE FROM formato_emisiones_detalles WHERE formato_emision_id=?', [id]);
+      await db.query('DELETE FROM formato_emisiones WHERE id=?', [id]);
+    }
+  }
+  await db.query('UPDATE detalles_certificacion_credito SET monto_utilizado=? WHERE id=?', [utilizadoInicial, dccPrueba.id]);
+
   // Decolecta, errores, cabeceras, límite de intentos
   r = await req('GET', '/api/decolecta/ruc/20520711865', { token: tokenAdmin });
   check('Decolecta RUC -> 200', r.status === 200, `[${r.status}]`);

@@ -2,6 +2,7 @@ const logger = require('../shared/logger');
 const { recalcularDetalles, detallesDeFormato } = require('../shared/presupuesto');
 const FormatoEmision = require('../models/FormatoEmision');
 const { respuestaError500 } = require('../shared/errores');
+const { enTransaccion } = require('../shared/transaccion');
 
 // ========== FUNCIÓN CRÍTICA: SINCRONIZAR MONTO_UTILIZADO ==========
 
@@ -50,9 +51,10 @@ const { respuestaError500 } = require('../shared/errores');
     logger.info(`\n🔍 Evaluando detalles: cambió_certificacion=${huboChangioCertificacion}, detalles_realmente_cambiaron=${detallesChangieron}`);tificación, montos, etc)
  * 3. Se ELIMINA un formato
  */
-async function sincronizarMontoUtilizado(formatoId = null) {
-  const { pool } = require('../config/database');
-  
+async function sincronizarMontoUtilizado(formatoId = null, conn = null) {
+  const { pool: poolGeneral } = require('../config/database');
+  const pool = conn || poolGeneral;
+
   try {
     logger.info(`\n🔄 SINCRONIZANDO MONTO_UTILIZADO ${formatoId ? '(Formato: ' + formatoId + ')' : '(TODO)'}...`);
     
@@ -212,61 +214,65 @@ exports.crear = async (req, res) => {
       });
     }
 
-    const formatoId = await FormatoEmision.crear({
-      comision_id,
-      usuario_id,
-      costo_viaje_id: costo_viaje_id || null,
-      meta_id: meta_id || null,  // 🆕 Pasar meta_id
-      certificacion_id: certificacion_id || null,  // 🆕 Pasar certificacion_id
-      fuente_financiamiento_id: fuente_financiamiento_id || null,  // 🆕 Pasar fuente_financiamiento_id
-      numero_documento,
-      fecha_emision,
-      lugar,
-      ruta,
-      modalidad_viaje,
-      fecha_salida,
-      fecha_retorno,
-      num_dias,
-      numero_siaf,
-      numero_cut: numero_cut || null,  // 🆕 NÚMERO CUT
-      codigo_cp,
-      tipo_emision,
-      costo_xdia,
-      monto_total,
-      actividad_realizar,  // 🆕 ACTIVIDAD A REALIZAR
-      observacion,
-      creado_por: usuarioId
-    });
+    // Cabecera, detalles y presupuesto en una sola transacción: si algo falla, no queda nada a medias
+    const formatoId = await enTransaccion(async (conn) => {
+      const idCreado = await FormatoEmision.crear({
+        comision_id,
+        usuario_id,
+        costo_viaje_id: costo_viaje_id || null,
+        meta_id: meta_id || null,  // 🆕 Pasar meta_id
+        certificacion_id: certificacion_id || null,  // 🆕 Pasar certificacion_id
+        fuente_financiamiento_id: fuente_financiamiento_id || null,  // 🆕 Pasar fuente_financiamiento_id
+        numero_documento,
+        fecha_emision,
+        lugar,
+        ruta,
+        modalidad_viaje,
+        fecha_salida,
+        fecha_retorno,
+        num_dias,
+        numero_siaf,
+        numero_cut: numero_cut || null,  // 🆕 NÚMERO CUT
+        codigo_cp,
+        tipo_emision,
+        costo_xdia,
+        monto_total,
+        actividad_realizar,  // 🆕 ACTIVIDAD A REALIZAR
+        observacion,
+        creado_por: usuarioId
+      }, conn);
 
-    // 🆕 Guardar detalles si existen
-    if (detalles && Array.isArray(detalles) && detalles.length > 0) {
-      for (const detalle of detalles) {
-        await pool.query(
-          `INSERT INTO formato_emisiones_detalles (
-            formato_emision_id, 
-            clasificador_id, 
-            monto,
-            detalles_certificacion_credito_id
-          ) VALUES (?, ?, ?, ?)`,
-          [
-            formatoId,
-            detalle.clasificador_id,
-            detalle.monto || 0,
-            detalle.detalles_certificacion_credito_id || null
-          ]
-        );
+      // 🆕 Guardar detalles si existen
+      if (detalles && Array.isArray(detalles) && detalles.length > 0) {
+        for (const detalle of detalles) {
+          await conn.query(
+            `INSERT INTO formato_emisiones_detalles (
+              formato_emision_id, 
+              clasificador_id, 
+              monto,
+              detalles_certificacion_credito_id
+            ) VALUES (?, ?, ?, ?)`,
+            [
+              idCreado,
+              detalle.clasificador_id,
+              detalle.monto || 0,
+              detalle.detalles_certificacion_credito_id || null
+            ]
+          );
         
-        // 🆕 Actualizar monto_utilizado en detalles_certificacion_credito
-        if (detalle.detalles_certificacion_credito_id) {
-          await recalcularDetalles([detalle.detalles_certificacion_credito_id]);
-          logger.info(`✅ Monto utilizado actualizado para detalle ${detalle.detalles_certificacion_credito_id}: +S/. ${detalle.monto}`);
+          // 🆕 Actualizar monto_utilizado en detalles_certificacion_credito
+          if (detalle.detalles_certificacion_credito_id) {
+            await recalcularDetalles([detalle.detalles_certificacion_credito_id], conn);
+            logger.info(`✅ Monto utilizado actualizado para detalle ${detalle.detalles_certificacion_credito_id}: +S/. ${detalle.monto}`);
+          }
         }
+        logger.info(`✅ Guardados ${detalles.length} detalles para formato ${idCreado}`);
       }
-      logger.info(`✅ Guardados ${detalles.length} detalles para formato ${formatoId}`);
-    }
 
-    // 🆕 SINCRONIZAR MONTO_UTILIZADO
-    await sincronizarMontoUtilizado(formatoId);
+      // 🆕 SINCRONIZAR MONTO_UTILIZADO
+      await sincronizarMontoUtilizado(idCreado, conn);
+      return idCreado;
+    });
 
     res.status(201).json({ 
       id: formatoId, 

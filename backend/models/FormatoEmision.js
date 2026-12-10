@@ -36,7 +36,7 @@ const convertirAHoraLima = (fecha) => {
 
 class FormatoEmision {
   // Crear formato de emisión
-  static async crear(data) {
+  static async crear(data, conn = pool) {
     const {
       comision_id,
       usuario_id,
@@ -64,7 +64,7 @@ class FormatoEmision {
     } = data;
 
     try {
-      const [result] = await pool.query(
+      const [result] = await conn.query(
         `INSERT INTO formato_emisiones (
           comision_id, usuario_id, costo_viaje_id, meta_id, certificacion_id, fuente_financiamiento_id, numero_documento, 
           fecha_emision, lugar, ruta, modalidad_viaje, 
