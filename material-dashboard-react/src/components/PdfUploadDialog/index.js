@@ -398,6 +398,12 @@ function PdfUploadDialog({ open, onClose, onExtractedData }) {
                         height="100%"
                       />
                     </Box>
+                    {/* En algunos celulares la vista previa no se muestra dentro de la ventana */}
+                    <MDBox mt={1} display="flex" justifyContent="flex-end">
+                      <MDButton size="small" variant="outlined" color="info" onClick={() => window.open(URL.createObjectURL(file), '_blank')}>
+                        Abrir PDF
+                      </MDButton>
+                    </MDBox>
                     <Typography variant="caption" sx={{ mt: 1, display: 'block', color: '#666' }}>
                       Archivo: {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
                     </Typography>

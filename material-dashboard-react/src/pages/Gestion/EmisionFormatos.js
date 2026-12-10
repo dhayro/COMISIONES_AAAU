@@ -6099,6 +6099,12 @@ function EmisionFormatos() {
     
         </DialogContent>
         <DialogActions>
+          {/* En algunos celulares la vista previa no se muestra dentro de la ventana */}
+          {pdfPreviewUrl && !previewLoading && (
+            <MDButton onClick={() => window.open(pdfPreviewUrl, '_blank')} variant="outlined" color="info">
+              Abrir PDF
+            </MDButton>
+          )}
           <MDButton onClick={handleCerrarPreview} variant="text" color="dark">
             Cerrar
           </MDButton>
