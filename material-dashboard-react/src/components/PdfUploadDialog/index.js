@@ -26,7 +26,6 @@ import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';
-import api from 'services/api';
 import { API_BASE_URL } from 'services/api';
 
 function PdfUploadDialog({ open, onClose, onExtractedData }) {

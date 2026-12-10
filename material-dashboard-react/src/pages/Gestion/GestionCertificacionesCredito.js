@@ -12,13 +12,6 @@ import {
   IconButton,
   Tooltip,
   MenuItem,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
   Autocomplete,
   Box,
 } from '@mui/material';

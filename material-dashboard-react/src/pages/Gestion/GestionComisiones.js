@@ -1,14 +1,7 @@
 /* eslint-disable react/prop-types */
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Card,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Button,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -19,7 +12,6 @@ import {
   Alert,
   Tooltip,
   Autocomplete,
-  MenuItem,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -34,7 +26,6 @@ import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';
-import MDBadge from 'components/MDBadge';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
 import Footer from 'examples/Footer';

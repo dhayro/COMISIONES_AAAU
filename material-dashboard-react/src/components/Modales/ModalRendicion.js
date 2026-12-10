@@ -18,9 +18,7 @@ import {
   TableHead,
   TableRow,
   Paper,
-  IconButton,
 } from '@mui/material';
-import { Add, Delete } from '@mui/icons-material';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';

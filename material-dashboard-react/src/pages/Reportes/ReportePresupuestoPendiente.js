@@ -1,17 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Card,
   TextField,
-  MenuItem,
-  Button,
   CircularProgress,
   Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  FormControlLabel,
-  Checkbox,
   Autocomplete,
 } from '@mui/material';
 import jsPDF from 'jspdf';
@@ -25,7 +17,6 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
 import Swal from 'sweetalert2';
-import PrintIcon from '@mui/icons-material/Print';
 import GetAppIcon from '@mui/icons-material/GetApp';
 
 // Agregar estilos globales para Toast

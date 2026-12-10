@@ -10,12 +10,10 @@ import {
   DialogActions,
   TextField,
   Autocomplete,
-  Chip,
   IconButton,
   Tooltip,
 } from '@mui/material';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';

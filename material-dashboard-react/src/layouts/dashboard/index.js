@@ -14,12 +14,8 @@ Coded by www.creative-tim.com
 */
 
 // Material Dashboard 2 React components
-import MDBox from 'components/MDBox';
 
 // Material Dashboard 2 React example components
-import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
-import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
-import Footer from 'examples/Footer';
 
 // Dashboards específicos por rol
 import DashboardAdmin from 'pages/Dashboard/DashboardAdmin';

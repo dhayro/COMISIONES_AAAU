@@ -18,8 +18,6 @@ import {
   DialogContent,
   DialogActions,
   Box,
-  Icon,
-  Chip,
   IconButton,
   Tooltip,
 } from '@mui/material';

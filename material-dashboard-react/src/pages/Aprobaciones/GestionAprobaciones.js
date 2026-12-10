@@ -22,8 +22,6 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
 import Swal from 'sweetalert2';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import CancelIcon from '@mui/icons-material/Cancel';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';

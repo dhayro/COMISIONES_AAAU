@@ -12,7 +12,6 @@ import {
   Chip,
   Box,
   Autocomplete,  // 🆕 Importar Autocomplete
-  Checkbox,  // 🆕 Importar Checkbox
   IconButton,
   Tooltip,
 } from '@mui/material';
@@ -25,7 +24,6 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
 import Swal from 'sweetalert2';
-import PrintIcon from '@mui/icons-material/Print';
 import DescriptionIcon from '@mui/icons-material/Description';
 import TagIcon from '@mui/icons-material/Tag';
 import UndoIcon from '@mui/icons-material/Undo';
@@ -38,7 +36,6 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import * as pdfjsLib from 'pdfjs-dist';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import Drawer from '@mui/material/Drawer';
 import MDBadge from 'components/MDBadge';

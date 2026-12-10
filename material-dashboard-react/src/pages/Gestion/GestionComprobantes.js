@@ -19,7 +19,7 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
 import Swal from 'sweetalert2';
-import { Eye, Trash2, Edit } from 'lucide-react';
+import { Eye, Trash2 } from 'lucide-react';
 
 const GestionComprobantes = () => {
   const [comprobantes, setComprobantes] = useState([]);
