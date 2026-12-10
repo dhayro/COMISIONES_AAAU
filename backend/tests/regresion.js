@@ -178,6 +178,79 @@ const req = async (metodo, ruta, { token, body } = {}) => {
   }
   await db.query('UPDATE detalles_certificacion_credito SET monto_utilizado=? WHERE id=?', [utilizadoInicial, dccPrueba.id]);
 
+  // Certificación al día en tiempo real: modificar, cambiar de partida, agregar, quitar CCP, eliminar
+  const [[par]] = await db.query(
+    `SELECT a.id a_id, b.id b_id, a.certificacion_credito_id cert, a.clasificador_id ca, b.clasificador_id cb
+     FROM detalles_certificacion_credito a JOIN detalles_certificacion_credito b
+       ON a.certificacion_credito_id = b.certificacion_credito_id AND a.id < b.id ORDER BY a.id LIMIT 1`
+  );
+  const usado = async (idDcc) => Number((await db.query('SELECT monto_utilizado m FROM detalles_certificacion_credito WHERE id=?', [idDcc]))[0][0].m);
+  // La regla: lo usado es la suma de los formatos que descuentan (todos salvo ANULADO/CANCELADO)
+  const regla = async (idDcc) =>
+    Number(
+      (
+        await db.query(
+          `SELECT COALESCE(SUM(fed.monto),0) s FROM formato_emisiones_detalles fed JOIN formato_emisiones fe ON fe.id = fed.formato_emision_id
+           WHERE fed.detalles_certificacion_credito_id = ? AND fe.estado_emision NOT IN ('ANULADO','CANCELADO')`,
+          [idDcc]
+        )
+      )[0][0].s
+    );
+  const alDia = async (idDcc) => (await usado(idDcc)) === (await regla(idDcc));
+  const inicialA = await usado(par.a_id);
+  const inicialB = await usado(par.b_id);
+  r = await req('POST', '/api/formatos-emisiones', {
+    token: tokenAdmin,
+    body: {
+      usuario_id: usuarioPrueba.id, numero_documento: 'T-RT', fecha_emision: '2026-12-01', certificacion_id: par.cert,
+      lugar: 'PRUEBA', modalidad_viaje: 'TERRESTRE', fecha_salida: '2026-12-01', fecha_retorno: '2026-12-02', num_dias: 2,
+      costo_xdia: 0, monto_total: 10, tipo_emision: 'REEMBOLSO',
+      detalles: [{ clasificador_id: par.ca, monto: 10, detalles_certificacion_credito_id: par.a_id }],
+    },
+  });
+  const idRT = r.json && r.json.id;
+  check('Tiempo real: crear suma a la partida A', (await usado(par.a_id)) === inicialA + 10, `${inicialA} -> ${await usado(par.a_id)}`);
+
+  r = await req('PUT', `/api/formatos-emisiones/${idRT}`, { token: tokenAdmin, body: { certificacion_id: par.cert, detalles: [{ clasificador_id: par.ca, monto: 25, detalles_certificacion_credito_id: par.a_id }] } });
+  check('Tiempo real: modificar el monto actualiza la partida', r.status === 200 && (await usado(par.a_id)) === inicialA + 25, `[${r.status}] ${await usado(par.a_id)}`);
+
+  r = await req('PUT', `/api/formatos-emisiones/${idRT}`, { token: tokenAdmin, body: { certificacion_id: par.cert, detalles: [{ clasificador_id: par.cb, monto: 25, detalles_certificacion_credito_id: par.b_id }] } });
+  check('Tiempo real: cambiar de partida devuelve a A', (await usado(par.a_id)) === inicialA, `${await usado(par.a_id)}`);
+  check('Tiempo real: cambiar de partida suma a B', (await usado(par.b_id)) === inicialB + 25, `${inicialB} -> ${await usado(par.b_id)}`);
+
+  // Un formato admite un solo detalle por clasificador: se agrega el de la partida A
+  r = await req('POST', `/api/formatos-emisiones/${idRT}/detalles`, { token: tokenAdmin, body: { clasificador_id: par.ca, dias: 1, monto: 7, detalles_certificacion_credito_id: par.a_id } });
+  check('Tiempo real: agregar detalle suma a la partida', r.status === 201 && (await usado(par.a_id)) === inicialA + 7, `[${r.status}] ${await usado(par.a_id)}`);
+
+  const antesFalla = await usado(par.b_id);
+  const sumaDetalles = async () => Number((await db.query('SELECT COALESCE(SUM(monto),0) s, COUNT(*) n FROM formato_emisiones_detalles WHERE formato_emision_id=?', [idRT]))[0][0].s);
+  const [[detAntes]] = await db.query('SELECT COUNT(*) n FROM formato_emisiones_detalles WHERE formato_emision_id=?', [idRT]);
+  const sumaAntes = await sumaDetalles();
+  r = await req('PUT', `/api/formatos-emisiones/${idRT}`, {
+    token: tokenAdmin,
+    body: { certificacion_id: par.cert, detalles: [{ clasificador_id: par.cb, monto: 99, detalles_certificacion_credito_id: par.b_id }, { clasificador_id: 999999, monto: 1 }] },
+  });
+  const [[detDespues]] = await db.query('SELECT COUNT(*) n FROM formato_emisiones_detalles WHERE formato_emision_id=?', [idRT]);
+  check('Modificar con detalle inválido -> 500', r.status === 500, `[${r.status}]`);
+  check('Rollback al modificar: detalles intactos', detDespues.n === detAntes.n && (await sumaDetalles()) === sumaAntes, `${detAntes.n}/${sumaAntes} -> ${detDespues.n}/${await sumaDetalles()}`);
+  check('Rollback al modificar: partida intacta y al día', (await usado(par.b_id)) === antesFalla && (await alDia(par.b_id)), `${antesFalla} -> ${await usado(par.b_id)}`);
+
+  r = await req('PUT', `/api/formatos-emisiones/${idRT}`, { token: tokenAdmin, body: { certificacion_id: null, detalles: [{ clasificador_id: par.cb, monto: 25 }] } });
+  check('Tiempo real: quitar el CCP devuelve a B', (await usado(par.b_id)) === inicialB, `${await usado(par.b_id)}`);
+
+  r = await req('PUT', `/api/formatos-emisiones/${idRT}`, { token: tokenAdmin, body: { certificacion_id: par.cert, detalles: [{ clasificador_id: par.ca, monto: 15, detalles_certificacion_credito_id: par.a_id }] } });
+  r = await req('DELETE', `/api/formatos-emisiones/${idRT}`, { token: tokenAdmin });
+  check('Tiempo real: eliminar el formato devuelve a A', r.status === 200 && (await usado(par.a_id)) === inicialA, `[${r.status}] ${await usado(par.a_id)}`);
+  check('Tiempo real: A y B coinciden con la regla', (await alDia(par.a_id)) && (await alDia(par.b_id)));
+
+  const [restosRT] = await db.query("SELECT id FROM formato_emisiones WHERE numero_documento='T-RT'");
+  for (const { id } of restosRT) {
+    await db.query('DELETE FROM formato_emisiones_detalles WHERE formato_emision_id=?', [id]);
+    await db.query('DELETE FROM formato_emisiones WHERE id=?', [id]);
+  }
+  await db.query('UPDATE detalles_certificacion_credito SET monto_utilizado=? WHERE id=?', [inicialA, par.a_id]);
+  await db.query('UPDATE detalles_certificacion_credito SET monto_utilizado=? WHERE id=?', [inicialB, par.b_id]);
+
   // Decolecta, errores, cabeceras, límite de intentos
   r = await req('GET', '/api/decolecta/ruc/20520711865', { token: tokenAdmin });
   check('Decolecta RUC -> 200', r.status === 200, `[${r.status}]`);

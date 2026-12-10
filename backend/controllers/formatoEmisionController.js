@@ -83,26 +83,8 @@ async function sincronizarMontoUtilizado(formatoId = null, conn = null) {
     
     logger.info(`📋 Detalles encontrados para sincronizar: ${detallesACertificar.length}`);
     
-    // Para cada detalle, recalcular su monto_utilizado
-    for (const { id: detalleId } of detallesACertificar) {
-      const [resultado] = await pool.query(
-        `SELECT COALESCE(SUM(fed.monto), 0) as total_monto
-         FROM formato_emisiones_detalles fed
-         WHERE fed.detalles_certificacion_credito_id = ?`,
-        [detalleId]
-      );
-      
-      const nuevoMontoUtilizado = parseFloat(resultado[0].total_monto) || 0;
-      
-      await pool.query(
-        `UPDATE detalles_certificacion_credito 
-         SET monto_utilizado = ?
-         WHERE id = ?`,
-        [nuevoMontoUtilizado, detalleId]
-      );
-      
-      logger.info(`✅ Detalle ${detalleId}: monto_utilizado = S/. ${nuevoMontoUtilizado}`);
-    }
+    // Misma regla que el resto del sistema: no descuentan los formatos ANULADO o CANCELADO
+    await recalcularDetalles(detallesACertificar.map((d) => d.id), pool);
     
     logger.info(`✅ SINCRONIZACIÓN COMPLETADA\n`);
     
@@ -458,112 +440,120 @@ exports.actualizar = async (req, res) => {
     datosActualizacion.estado_emision = nuevoEstado;
     logger.info(`📌 Estado calculado: ${datosActualizacion.estado_emision}`);
 
-    // 4️⃣ ACTUALIZAR EL FORMATO PRINCIPAL
-    const actualizado = await FormatoEmision.actualizar(id, datosActualizacion);
-    if (!actualizado) {
-      return res.status(404).json({ error: 'Formato no encontrado o sin cambios' });
-    }
-    logger.info(`✅ Formato ${id} actualizado`);
-
-    // 5️⃣ PROCESAR DETALLES - SOLO SI HAY CAMBIOS
-    let detallesActualizados = 0;
-
-    // 🔍 VERIFICAR si los detalles realmente cambiaron
-    const detallesChangieron = detalles && Array.isArray(detalles) && detalles.length > 0;
-    const huboChangioCertificacion = certificacion_anterior !== certificacion_nueva;
-
-    logger.info(`\n� Evaluando detalles: cambió_certificacion=${huboChangioCertificacion}, hay_detalles_en_request=${detallesChangieron}`);
-
-    // �🔥 CRÍTICO: Manejar cambios de certificación ANTES de eliminar
-    if (huboChangioCertificacion) {
-      logger.info(`\n🔴 CAMBIO DE CERTIFICACIÓN DETECTADO: ${certificacion_anterior} → ${certificacion_nueva}`);
-      
-      // Obtener detalles ANTIGUOS que tenían certificación (para RESTAR)
-      const [detallesAntiguosConCert] = await pool.query(
-        `SELECT detalles_certificacion_credito_id, monto 
-         FROM formato_emisiones_detalles 
-         WHERE formato_emision_id = ? AND detalles_certificacion_credito_id IS NOT NULL`,
-        [id]
-      );
-      
-      logger.info(`📋 Detalles antiguos encontrados: ${detallesAntiguosConCert.length}`);
-      
-      // RESTAR monto_utilizado de cada detalle ANTIGUO
-      for (const { detalles_certificacion_credito_id, monto } of detallesAntiguosConCert) {
-        idsAfectados.push(detalles_certificacion_credito_id);
-        logger.info(`  ✅ RESTAR de Detalle ${detalles_certificacion_credito_id}: -S/. ${monto}`);
+    // 4️⃣ y 5️⃣ Formato, detalles y presupuesto en una sola transacción: si algo falla, no queda nada a medias
+    const resultadoTx = await enTransaccion(async (conn) => {
+      // 4️⃣ ACTUALIZAR EL FORMATO PRINCIPAL
+      const actualizado = await FormatoEmision.actualizar(id, datosActualizacion, conn);
+      if (!actualizado) {
+        return null;
       }
+      logger.info(`✅ Formato ${id} actualizado`);
+
+      // 5️⃣ PROCESAR DETALLES - SOLO SI HAY CAMBIOS
+      let detallesActualizados = 0;
+
+      // 🔍 VERIFICAR si los detalles realmente cambiaron
+      const detallesChangieron = detalles && Array.isArray(detalles) && detalles.length > 0;
+      const huboChangioCertificacion = certificacion_anterior !== certificacion_nueva;
+
+      logger.info(`\n� Evaluando detalles: cambió_certificacion=${huboChangioCertificacion}, hay_detalles_en_request=${detallesChangieron}`);
+
+      // Las partidas anteriores se recalculan siempre que cambian los detalles o el CCP
+      if (huboChangioCertificacion || detallesChangieron) {
+        logger.info(`\n🔴 CAMBIO DE CERTIFICACIÓN DETECTADO: ${certificacion_anterior} → ${certificacion_nueva}`);
       
-      logger.info(`✅ Montos restados de detalles antiguos\n`);
-    }
-
-    // 🆕 SOLO procesar detalles si: (1) cambió certificación O (2) hay detalles nuevos en request
-    if (huboChangioCertificacion || detallesChangieron) {
-      logger.info(`\n📝 PROCESANDO DETALLES (Cambio de certificación: ${huboChangioCertificacion}, Detalles en request: ${detallesChangieron})`);
-
-      if (detallesChangieron) {
-        logger.info(`📋 Procesando ${detalles.length} detalles...`);
-
-        // Eliminar todos los detalles antiguos
-        const [deleteResult] = await pool.query(
-          `DELETE FROM formato_emisiones_detalles WHERE formato_emision_id = ?`,
+        // Obtener detalles ANTIGUOS que tenían certificación (para RESTAR)
+        const [detallesAntiguosConCert] = await conn.query(
+          `SELECT detalles_certificacion_credito_id, monto 
+           FROM formato_emisiones_detalles 
+           WHERE formato_emision_id = ? AND detalles_certificacion_credito_id IS NOT NULL`,
           [id]
         );
-        logger.info(`🗑️ Eliminados ${deleteResult.affectedRows} detalles antiguos`);
+      
+        logger.info(`📋 Detalles antiguos encontrados: ${detallesAntiguosConCert.length}`);
+      
+        // RESTAR monto_utilizado de cada detalle ANTIGUO
+        for (const { detalles_certificacion_credito_id, monto } of detallesAntiguosConCert) {
+          idsAfectados.push(detalles_certificacion_credito_id);
+          logger.info(`  ✅ RESTAR de Detalle ${detalles_certificacion_credito_id}: -S/. ${monto}`);
+        }
+      
+        logger.info(`✅ Montos restados de detalles antiguos\n`);
+      }
 
-        // Insertar detalles nuevos
-        for (const detalle of detalles) {
-          let detallesCertId = detalle.detalles_certificacion_credito_id || null;
+      // 🆕 SOLO procesar detalles si: (1) cambió certificación O (2) hay detalles nuevos en request
+      if (huboChangioCertificacion || detallesChangieron) {
+        logger.info(`\n📝 PROCESANDO DETALLES (Cambio de certificación: ${huboChangioCertificacion}, Detalles en request: ${detallesChangieron})`);
 
-          // Si no hay detalles_certificacion_credito_id pero sí certificación y clasificador, buscar automáticamente
-          if (detallesCertId === null && certificacion_nueva !== null && detalle.clasificador_id) {
-            const [detallesCert] = await pool.query(
-              `SELECT id FROM detalles_certificacion_credito 
-               WHERE certificacion_credito_id = ? AND clasificador_id = ?
-               LIMIT 1`,
-              [certificacion_nueva, detalle.clasificador_id]
+        if (detallesChangieron) {
+          logger.info(`📋 Procesando ${detalles.length} detalles...`);
+
+          // Eliminar todos los detalles antiguos
+          const [deleteResult] = await conn.query(
+            `DELETE FROM formato_emisiones_detalles WHERE formato_emision_id = ?`,
+            [id]
+          );
+          logger.info(`🗑️ Eliminados ${deleteResult.affectedRows} detalles antiguos`);
+
+          // Insertar detalles nuevos
+          for (const detalle of detalles) {
+            let detallesCertId = detalle.detalles_certificacion_credito_id || null;
+
+            // Si no hay detalles_certificacion_credito_id pero sí certificación y clasificador, buscar automáticamente
+            if (detallesCertId === null && certificacion_nueva !== null && detalle.clasificador_id) {
+              const [detallesCert] = await conn.query(
+                `SELECT id FROM detalles_certificacion_credito 
+                 WHERE certificacion_credito_id = ? AND clasificador_id = ?
+                 LIMIT 1`,
+                [certificacion_nueva, detalle.clasificador_id]
+              );
+
+              if (detallesCert && detallesCert.length > 0) {
+                detallesCertId = detallesCert[0].id;
+                logger.info(`  ✅ Auto-mapeo: clasificador ${detalle.clasificador_id} → detalles_cert_id ${detallesCertId}`);
+              }
+            }
+
+            // Si certificación es NULL, limpiar detalles_certificacion_credito_id
+            if (certificacion_nueva === null) {
+              detallesCertId = null;
+            }
+
+            await conn.query(
+              `INSERT INTO formato_emisiones_detalles (
+                formato_emision_id, 
+                clasificador_id, 
+                monto,
+                detalles_certificacion_credito_id
+              ) VALUES (?, ?, ?, ?)`,
+              [id, detalle.clasificador_id, detalle.monto || 0, detallesCertId]
             );
 
-            if (detallesCert && detallesCert.length > 0) {
-              detallesCertId = detallesCert[0].id;
-              logger.info(`  ✅ Auto-mapeo: clasificador ${detalle.clasificador_id} → detalles_cert_id ${detallesCertId}`);
+            // 🆕 SUMAR monto_utilizado a detalles NUEVOS (si existe referencia)
+            if (detallesCertId !== null && certificacion_nueva !== null) {
+              idsAfectados.push(detallesCertId);
+              logger.info(`  ✅ SUMAR a Detalle ${detallesCertId}: +S/. ${detalle.monto}`);
             }
+
+            detallesActualizados++;
           }
-
-          // Si certificación es NULL, limpiar detalles_certificacion_credito_id
-          if (certificacion_nueva === null) {
-            detallesCertId = null;
-          }
-
-          await pool.query(
-            `INSERT INTO formato_emisiones_detalles (
-              formato_emision_id, 
-              clasificador_id, 
-              monto,
-              detalles_certificacion_credito_id
-            ) VALUES (?, ?, ?, ?)`,
-            [id, detalle.clasificador_id, detalle.monto || 0, detallesCertId]
-          );
-
-          // 🆕 SUMAR monto_utilizado a detalles NUEVOS (si existe referencia)
-          if (detallesCertId !== null && certificacion_nueva !== null) {
-            idsAfectados.push(detallesCertId);
-            logger.info(`  ✅ SUMAR a Detalle ${detallesCertId}: +S/. ${detalle.monto}`);
-          }
-
-          detallesActualizados++;
+          logger.info(`✅ ${detallesActualizados} detalles insertados\n`);
+        } else {
+          // Si cambió certificación pero NO hay detalles nuevos en request
+          logger.info(`⚠️ Certificación cambió pero sin detalles en request - no procesando detalles`);
         }
-        logger.info(`✅ ${detallesActualizados} detalles insertados\n`);
       } else {
-        // Si cambió certificación pero NO hay detalles nuevos en request
-        logger.info(`⚠️ Certificación cambió pero sin detalles en request - no procesando detalles`);
+        // Si NO cambió certificación y NO hay detalles nuevos, no hacer nada con detalles
+        logger.info(`ℹ️ Sin cambios en certificación ni detalles - no procesando`);
       }
-    } else {
-      // Si NO cambió certificación y NO hay detalles nuevos, no hacer nada con detalles
-      logger.info(`ℹ️ Sin cambios en certificación ni detalles - no procesando`);
-    }
 
-    await recalcularDetalles([...idsAfectados, ...(await detallesDeFormato(id))]);
+      await recalcularDetalles([...idsAfectados, ...(await detallesDeFormato(id, conn))], conn);
+      return { detallesActualizados };
+    });
+    if (resultadoTx === null) {
+      return res.status(404).json({ error: 'Formato no encontrado o sin cambios' });
+    }
+    const { detallesActualizados } = resultadoTx;
     // 6️⃣ YA NO NECESITAMOS SINCRONIZAR (ya lo hicimos manualmente arriba)
     logger.info(`✅ Detalles procesados correctamente - SINCRONIZACIÓN NO NECESARIA`);
 
@@ -652,13 +642,20 @@ exports.agregarDetalle = async (req, res) => {
       });
     }
 
-    const detalleId = await FormatoEmision.agregarDetalle(formato_id, {
-      clasificador_id,
-      dias,
-      monto,
-      descripcion,
-      observacion,
-      detalles_certificacion_credito_id
+    // Detalle y presupuesto de su partida en una sola transacción
+    const detalleId = await enTransaccion(async (conn) => {
+      const idDetalle = await FormatoEmision.agregarDetalle(formato_id, {
+        clasificador_id,
+        dias,
+        monto,
+        descripcion,
+        observacion,
+        detalles_certificacion_credito_id
+      }, conn);
+      if (detalles_certificacion_credito_id) {
+        await recalcularDetalles([detalles_certificacion_credito_id], conn);
+      }
+      return idDetalle;
     });
 
     res.status(201).json({ 

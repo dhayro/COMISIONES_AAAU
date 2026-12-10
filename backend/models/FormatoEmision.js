@@ -1,6 +1,7 @@
 const logger = require('../shared/logger');
 const { pool } = require('../config/database');
 const { recalcularDetalles, detallesDeFormato } = require('../shared/presupuesto');
+const { enTransaccion } = require('../shared/transaccion');
 
 // 🆕 Función auxiliar para convertir fechas a hora de Lima (UTC-5)
 const convertirAHoraLima = (fecha) => {
@@ -309,8 +310,10 @@ class FormatoEmision {
   static async eliminar(id) {
     const idsAfectados = [];
     try {
+      // Detalles, formato y presupuesto en una sola transacción
+      return await enTransaccion(async (conn) => {
       // 1️⃣ Obtener detalles del formato para restar sus montos
-      const [detalles] = await pool.query(
+      const [detalles] = await conn.query(
         `SELECT detalles_certificacion_credito_id, monto 
          FROM formato_emisiones_detalles 
          WHERE formato_emision_id = ?`,
@@ -328,26 +331,27 @@ class FormatoEmision {
       }
       
       // 3️⃣ Eliminar detalles del formato
-      await pool.query(
+      await conn.query(
         'DELETE FROM formato_emisiones_detalles WHERE formato_emision_id = ?',
         [id]
       );
-      await recalcularDetalles(idsAfectados);
+      await recalcularDetalles(idsAfectados, conn);
 
       // 4️⃣ Eliminar formato
-      const [result] = await pool.query(
+      const [result] = await conn.query(
         'DELETE FROM formato_emisiones WHERE id = ?',
         [id]
       );
 
       return result.affectedRows > 0;
+      });
     } catch (error) {
       throw new Error(`Error al eliminar formato: ${error.message}`);
     }
   }
 
   // Agregar detalle al formato
-  static async agregarDetalle(formatoId, data) {
+  static async agregarDetalle(formatoId, data, conn = pool) {
     const {
       clasificador_id,
       monto,  // ❌ QUITADO: dias
@@ -357,9 +361,9 @@ class FormatoEmision {
     } = data;
 
     try {
-      const [result] = await pool.query(
+      const [result] = await conn.query(
         `INSERT INTO formato_emisiones_detalles (
-          formato_emision_id, clasificador_id, monto, 
+          formato_emision_id, clasificador_id, monto,
           descripcion, observacion, detalles_certificacion_credito_id
         ) VALUES (?, ?, ?, ?, ?, ?)`,
         [
