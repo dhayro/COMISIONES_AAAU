@@ -46,6 +46,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useAuth } from 'context/AuthContext'; // 🆕 Importar AuthContext
 import decolectaService from 'services/decolecta';
+import { calcularVencimientoRendicion as calcularVencimientoComun, diasHabilesRespectoHoy } from 'utils/vencimientoRendicion';
 
 // Configurar worker de PDF.js
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
@@ -2286,34 +2287,10 @@ function EmisionFormatos() {
   };
 
   // 🆕 Función para eliminar una ruta
-  const esDiaHabil = (fecha) => {
-    const iso = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
-    const esFinDeSemana = fecha.getDay() === 0 || fecha.getDay() === 6;
-    return !esFinDeSemana && !feriadosSet.has(iso);
-  };
+  // Días hábiles y vencimiento: misma lógica que utils/vencimientoRendicion.js
+  const calcularVencimientoRendicion = (fechaRetorno) => calcularVencimientoComun(fechaRetorno, feriadosSet);
 
-  const calcularVencimientoRendicion = (fechaRetorno) => {
-    const [anio, mes, dia] = String(fechaRetorno).slice(0, 10).split('-').map(Number);
-    const fecha = new Date(anio, mes - 1, dia);
-    let diasHabiles = 0;
-    while (diasHabiles < 10) {
-      fecha.setDate(fecha.getDate() + 1);
-      if (esDiaHabil(fecha)) diasHabiles++;
-    }
-    return fecha;
-  };
-
-  const contarDiasHabilesHasta = (vencimiento) => {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const cursor = new Date(hoy);
-    let dias = 0;
-    while (cursor < vencimiento) {
-      cursor.setDate(cursor.getDate() + 1);
-      if (esDiaHabil(cursor)) dias++;
-    }
-    return dias;
-  };
+  const contarDiasHabilesHasta = (vencimiento) => Math.max(0, diasHabilesRespectoHoy(vencimiento, feriadosSet));
 
   const handleDevolucionTotal = async (formato) => {
     const formatoId = formato.formato_existente?.id || formato.id;
