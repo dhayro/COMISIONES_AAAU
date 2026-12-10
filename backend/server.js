@@ -36,7 +36,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 // Se puede ampliar con CORS_ORIGENES (lista separada por comas). Sin origen (servidor, pruebas) se permite.
 const origenesPermitidos = (
   process.env.CORS_ORIGENES ||
-  'https://comisiones.mmmcontratistasgenerales.com,http://172.10.9.11:3001,http://localhost:3000,http://localhost:3001'
+  'https://comisiones.mmmcontratistasgenerales.com,http://172.10.9.11:3000,http://172.10.9.11:3001,http://localhost:3000,http://localhost:3001'
 )
   .split(',')
   .map((o) => o.trim())
