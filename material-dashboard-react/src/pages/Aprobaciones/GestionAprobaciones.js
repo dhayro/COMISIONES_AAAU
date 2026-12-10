@@ -436,7 +436,7 @@ function GestionAprobaciones() {
       </MDBox>
 
       {/* Modal para aprobar/rechazar */}
-      <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="sm" fullWidth>
+      <Dialog open={openModal} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenModal(false))()} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 'bold' }}>
           {accion === 'aprobar' ? 'Aprobar Comisión' : 'Rechazar Comisión'}
         </DialogTitle>
@@ -504,7 +504,7 @@ function GestionAprobaciones() {
       {/* Modal para ver detalle de comisionados */}
       <Dialog
         open={openDetalleModal}
-        onClose={() => setOpenDetalleModal(false)}
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenDetalleModal(false))()}
         maxWidth="lg"
         fullWidth
       >

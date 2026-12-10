@@ -288,7 +288,7 @@ function GestionCargos() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId ? 'Editar Cargo' : 'Nuevo Cargo'}</DialogTitle>
         <DialogContent sx={{ pt: 4, pb: 2 }}>
           <TextField

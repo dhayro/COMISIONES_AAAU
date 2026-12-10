@@ -269,7 +269,7 @@ function GestionCostosViaje() {
           </MDBox>
         </Card>
 
-        <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+        <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
           <DialogTitle>{editingId ? 'Editar Costo de Viaje' : 'Nuevo Costo de Viaje'}</DialogTitle>
           <DialogContent sx={{ pt: 4, pb: 2 }}>
             {error && (

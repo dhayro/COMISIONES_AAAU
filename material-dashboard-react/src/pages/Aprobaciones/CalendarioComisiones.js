@@ -166,7 +166,7 @@ function CalendarioComisiones({ open, onClose, comisiones }) {
   }
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
+    <Dialog open={open} onClose={(evento, motivo) => motivo !== 'backdropClick' && (onClose)()} maxWidth="lg" fullWidth>
       <DialogTitle sx={{ fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 1 }}>
         <EventIcon />
         Calendario de Comisiones Pendientes
@@ -510,7 +510,7 @@ function CalendarioComisiones({ open, onClose, comisiones }) {
       {/* Modal de detalle de comisión */}
       <Dialog
         open={detalleOpen}
-        onClose={() => setDetalleOpen(false)}
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setDetalleOpen(false))()}
         maxWidth="md"
         fullWidth
         PaperProps={{

@@ -490,7 +490,7 @@ function Calendario() {
       {/* Modal de detalle de comisión */}
       <Dialog
         open={detalleOpen}
-        onClose={() => setDetalleOpen(false)}
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setDetalleOpen(false))()}
         maxWidth="md"
         fullWidth
         PaperProps={{

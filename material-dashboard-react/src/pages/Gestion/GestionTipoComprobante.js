@@ -302,7 +302,7 @@ function GestionTipoComprobante() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId ? 'Editar Tipo de Comprobante' : 'Nuevo Tipo de Comprobante'}</DialogTitle>
         <DialogContent sx={{ pt: 4, pb: 2 }}>
           <TextField

@@ -868,7 +868,7 @@ const GestionCertificacionesFormatos = () => {
       </Drawer>
 
       {/* 📝 Diálogo para editar certificación y meta */}
-      <Dialog open={openDialog} onClose={cerrarDialogo} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (cerrarDialogo)()} maxWidth="sm" fullWidth>
         <DialogTitle>
           ✏️ Editar Formato - {selectedFormato?.numero_documento}
         </DialogTitle>

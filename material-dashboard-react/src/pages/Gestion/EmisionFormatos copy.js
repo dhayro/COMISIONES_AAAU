@@ -2583,7 +2583,7 @@ function EmisionFormatos() {
       {/* Dialog para vista previa */}
       <Dialog 
         open={openPreview} 
-        onClose={handleCerrarPreview} 
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarPreview)()} 
         maxWidth="md" 
         fullWidth 
         fullScreen={false}
@@ -2708,7 +2708,7 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Modal para editar y emitir formato */}
-      <Dialog open={openCrearFormato} onClose={handleCerrarCrearFormato} maxWidth="md" fullWidth>
+      <Dialog open={openCrearFormato} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarCrearFormato)()} maxWidth="md" fullWidth>
         <DialogTitle>Emitir Formato de Comisión</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -329,7 +329,7 @@ function GestionFuentesFinanciamiento() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>
           {editingId ? 'Editar Fuente de Financiamiento' : 'Nueva Fuente de Financiamiento'}
         </DialogTitle>

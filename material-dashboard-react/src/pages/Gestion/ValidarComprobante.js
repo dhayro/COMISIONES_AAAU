@@ -876,7 +876,7 @@ function ValidarComprobante() {
       </MDBox>
 
       {/* Modal */}
-      <Dialog open={openValidar} onClose={handleCerrarValidar} maxWidth="xl" fullWidth>
+      <Dialog open={openValidar} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarValidar)()} maxWidth="xl" fullWidth>
         <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.3rem' }}>
           📋 Comprobantes del ANEXO 3
         </DialogTitle>
@@ -1148,7 +1148,7 @@ function ValidarComprobante() {
       </Dialog>
 
       {/* Modal Validación SUNAT */}
-      <Dialog open={openValidacionSunat} onClose={cerrarValidacionSunat} maxWidth="md" fullWidth>
+      <Dialog open={openValidacionSunat} onClose={(evento, motivo) => motivo !== 'backdropClick' && (cerrarValidacionSunat)()} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.2rem', backgroundColor: '#f5f5f5' }}>
           📋 Validación en SUNAT
         </DialogTitle>

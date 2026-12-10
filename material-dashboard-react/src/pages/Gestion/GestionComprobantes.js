@@ -254,7 +254,7 @@ const GestionComprobantes = () => {
       </MDBox>
 
       {/* 📋 Dialog de Detalles */}
-      <Dialog open={openDetalles} onClose={() => setOpenDetalles(false)} maxWidth="sm" fullWidth>
+      <Dialog open={openDetalles} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenDetalles(false))()} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 'bold', bgcolor: '#f5f5f5' }}>
           📋 Detalles del Comprobante #{selectedComprobante?.id}
         </DialogTitle>

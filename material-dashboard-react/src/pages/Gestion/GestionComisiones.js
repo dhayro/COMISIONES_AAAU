@@ -1579,7 +1579,7 @@ function GestionComisiones() {
 
         <Dialog
           open={openDialog}
-          onClose={handleCloseDialog}
+          onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()}
           maxWidth="lg"
           fullWidth
           sx={{ '& .MuiDialog-paper': { maxWidth: '80vw' } }}
@@ -2484,7 +2484,7 @@ function GestionComisiones() {
         {/* Modal de detalle de comisionados (solo lectura) */}
         <Dialog
           open={openDetalle}
-          onClose={handleCloseDetalle}
+          onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDetalle)()}
           maxWidth="md"
           fullWidth
           PaperProps={{
@@ -2798,7 +2798,7 @@ function GestionComisiones() {
         {/* Modal de Presupuesto */}
         <Dialog
           open={openPresupuesto}
-          onClose={handleCerrarPresupuesto}
+          onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarPresupuesto)()}
           maxWidth="sm"
           fullWidth
           PaperProps={{
@@ -2870,7 +2870,7 @@ function GestionComisiones() {
         {/* Modal de Asignación Masiva de Presupuesto */}
         <Dialog
           open={openPresupuestoMasivo}
-          onClose={() => setOpenPresupuestoMasivo(false)}
+          onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenPresupuestoMasivo(false))()}
           maxWidth="sm"
           fullWidth
           PaperProps={{
@@ -2947,7 +2947,7 @@ function GestionComisiones() {
         {/* Diálogo para editar descripción del comisionado */}
         <Dialog
           open={openEditComisionado}
-          onClose={() => setOpenEditComisionado(false)}
+          onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenEditComisionado(false))()}
           maxWidth="sm"
           fullWidth
         >

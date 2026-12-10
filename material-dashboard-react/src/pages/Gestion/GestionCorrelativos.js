@@ -392,7 +392,7 @@ function GestionCorrelativos() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>
           {editingId ? 'Editar Control de Correlativo' : 'Crear Nuevo Control de Correlativo'}
         </DialogTitle>

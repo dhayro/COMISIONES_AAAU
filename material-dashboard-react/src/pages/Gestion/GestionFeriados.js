@@ -190,7 +190,7 @@ function GestionFeriados() {
         </Card>
       </MDBox>
 
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>Nuevo Feriado</DialogTitle>
         <DialogContent sx={{ pt: 4, pb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField

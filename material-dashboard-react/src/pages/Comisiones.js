@@ -214,7 +214,7 @@ function Comisiones() {
       )}
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={handleCerrarDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>{editando ? 'Editar Comisión' : 'Nueva Comisión'}</DialogTitle>
         <DialogContent sx={{ pt: 4 }}>
           <TextField

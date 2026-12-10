@@ -152,6 +152,7 @@ function EmisionFormatos() {
   const [selectedComision, setSelectedComision] = useState(null);
   const [selectedRowComisionado, setSelectedRowComisionado] = useState(null);
   const [openPreview, setOpenPreview] = useState(false);
+  const [numeroFormatoPreview, setNumeroFormatoPreview] = useState('');
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   // 🆕 Estados para crear formato
@@ -876,6 +877,7 @@ function EmisionFormatos() {
     
     
     setSelectedRowComisionado(comisionadoAgrupado);
+    setNumeroFormatoPreview(row.formato_existente?.numero_documento || '');
     
     // Abrir modal primero
     setOpenPreview(true);
@@ -2812,7 +2814,7 @@ function EmisionFormatos() {
     }
   };
 
-  const generarVistaPrevia = async (comision, comisionado) => {
+  const generarVistaPrevia = async (comision, comisionado, formatoCompleto = null) => {
     
     try {
       setPreviewLoading(true);
@@ -3025,7 +3027,7 @@ function EmisionFormatos() {
       doc.text('FIRMA DEL JEFE O DIRECTOR', pageWidth / 2, firmaY + 5, { align: 'center' });
 
       // 🆕 Agregar Anexo 02 (Presupuesto) a la vista previa
-      await generarAnexo02(doc, comision, comisionado, logoBase64);
+      await generarAnexo02(doc, comision, comisionado, logoBase64, formatoCompleto);
 
       // Convertir PDF a blob y crear URL
       const pdfBlob = doc.output('blob');
@@ -5226,6 +5228,7 @@ function EmisionFormatos() {
   const verAnexoEnModal = async (tipo, row) => {
     try {
       setPreviewLoading(true);
+      setNumeroFormatoPreview(row.formato_existente?.numero_documento || '');
       
       // 🆕 Obtener datos del formato EMITIDO (que ya existe)
       if (!row.formato_existente || !row.formato_existente.id) {
@@ -6067,7 +6070,7 @@ function EmisionFormatos() {
       {/* Dialog para vista previa */}
       <Dialog 
         open={openPreview} 
-        onClose={handleCerrarPreview} 
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarPreview)()} 
         maxWidth="md" 
         fullWidth 
         fullScreen={false}
@@ -6080,7 +6083,7 @@ function EmisionFormatos() {
           } 
         }}
       >
-        <DialogTitle>Emitir Formato - {selectedRowComisionado?.usuario_nombre}</DialogTitle>
+        <DialogTitle>Emitir Formato - {selectedRowComisionado?.usuario_nombre}{numeroFormatoPreview && ` N°${numeroFormatoPreview}`}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 2, flex: 1, overflow: 'auto' }}>
           {previewLoading && (
             <MDBox display="flex" flexDirection="column" justifyContent="center" alignItems="center" minHeight="300px">
@@ -6130,7 +6133,7 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Modal para editar y emitir formato */}
-      <Dialog open={openCrearFormato} onClose={handleCerrarCrearFormato} maxWidth="md" fullWidth>
+      <Dialog open={openCrearFormato} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarCrearFormato)()} maxWidth="md" fullWidth>
         <DialogTitle>Emitir Formato de Comisión</DialogTitle>
         <DialogContent sx={{ pt: 4 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -6818,7 +6821,7 @@ function EmisionFormatos() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={openSiafCut} onClose={() => setOpenSiafCut(false)} maxWidth="xs" fullWidth>
+      <Dialog open={openSiafCut} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenSiafCut(false))()} maxWidth="xs" fullWidth>
         <DialogTitle>🔢 SIAF / CUT</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField
@@ -6848,7 +6851,7 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Dialog para Rendición de Formatos */}
-      <Dialog open={openRendicion} onClose={handleCerrarModalRendicion} maxWidth="lg" fullWidth>
+      <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: { width: '1300px', maxWidth: '95vw' } }} fullWidth>
         <DialogTitle>💰 Rendir Formato de Comisión</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
           {formatoSeleccionadoParaRendir && (
@@ -7241,13 +7244,15 @@ function EmisionFormatos() {
                       </MDBox>
                     )}
                     <TextField
-                      label="Número Comprobante"
+                      label={tipoRendicion === 'declaracion_jurada' ? 'Concepto' : 'Número Comprobante'}
+                      multiline={tipoRendicion === 'declaracion_jurada'}
+                      minRows={tipoRendicion === 'declaracion_jurada' ? 3 : undefined}
                       name="numero_comprobante"
                       value={datosRendicion.numero_comprobante}
                       onChange={handleChangeRendicion}
                       required
                       size="small"
-                      placeholder="001-00001234"
+                      placeholder={tipoRendicion === 'declaracion_jurada' ? '' : '001-00001234'}
                       error={!!avisoDuplicado}
                       helperText={avisoDuplicado || ' '}
                     />
@@ -7510,7 +7515,7 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Dialog para Crear Proveedor */}
-      <Dialog open={openCrearProveedor} onClose={handleCerrarCrearProveedor} maxWidth="sm" fullWidth>
+      <Dialog open={openCrearProveedor} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarCrearProveedor)()} maxWidth="sm" fullWidth>
         <DialogTitle>➕ Crear Nuevo Proveedor</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <MDBox>
@@ -7604,7 +7609,7 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Dialog para Editar Comprobante */}
-      <Dialog open={openEditarComprobante} onClose={() => setOpenEditarComprobante(false)} maxWidth="sm" fullWidth>
+      <Dialog open={openEditarComprobante} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenEditarComprobante(false))()} maxWidth="sm" fullWidth>
         <DialogTitle>✏️ Editar Comprobante</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {comprobanteEditando && (
@@ -7612,7 +7617,7 @@ function EmisionFormatos() {
               {/* Número de Comprobante */}
               <TextField
                 fullWidth
-                label="Número de Comprobante *"
+                label={(datosEdicion.tipo_comprobante_nombre || '').toUpperCase().includes('JURADA') ? 'Concepto *' : 'Número de Comprobante *'}
                 name="numero_comprobante"
                 value={datosEdicion.numero_comprobante}
                 onChange={(e) => setDatosEdicion(prev => ({
@@ -7620,7 +7625,9 @@ function EmisionFormatos() {
                   numero_comprobante: e.target.value
                 }))}
                 size="small"
-                placeholder="001-00001234"
+                placeholder={(datosEdicion.tipo_comprobante_nombre || '').toUpperCase().includes('JURADA') ? '' : '001-00001234'}
+                multiline={(datosEdicion.tipo_comprobante_nombre || '').toUpperCase().includes('JURADA')}
+                minRows={(datosEdicion.tipo_comprobante_nombre || '').toUpperCase().includes('JURADA') ? 3 : undefined}
               />
 
               {/* Fecha de Comprobante */}
@@ -7671,6 +7678,7 @@ function EmisionFormatos() {
               />
 
               {/* Proveedor (Selector) */}
+              {!(datosEdicion.tipo_comprobante_nombre || '').toUpperCase().includes('JURADA') && (
               <Autocomplete
                 options={proveedoresDisponibles}
                 getOptionLabel={(option) => option.nombre || ''}
@@ -7687,9 +7695,10 @@ function EmisionFormatos() {
                 )}
                 isOptionEqualToValue={(option, value) => option.id === value?.id}
               />
+              )}
 
               {/* Tipo Viático - Solo si es rendición de viáticos */}
-              {(
+              {((comprobanteEditando?.partida || '').split(' ').join('').startsWith('23.2.1.2.2')) && (
                 <Autocomplete
                   options={[
                     { id: 'ALIMENTACIÓN', label: 'Alimentación' },

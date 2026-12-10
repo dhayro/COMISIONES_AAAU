@@ -125,7 +125,7 @@ function PdfUploadDialog({ open, onClose, onExtractedData }) {
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
+    <Dialog open={open} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleClose)()} maxWidth="lg" fullWidth>
       <DialogTitle>
         <MDTypography variant="h6" fontWeight="bold">
           📄 Importar datos desde PDF

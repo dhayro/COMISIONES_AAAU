@@ -1533,7 +1533,7 @@ function GestionCertificacionesCredito() {
       {/* Dialog para crear/editar certificación */}
       <Dialog 
         open={openDialog} 
-        onClose={handleCloseDialog} 
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} 
         maxWidth={false}
         fullWidth
         sx={{
@@ -1852,7 +1852,7 @@ function GestionCertificacionesCredito() {
       {/* Dialog para formatos afectados a la certificación */}
       <Dialog
         open={openFormatosDialog}
-        onClose={handleCloseFormatosDialog}
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseFormatosDialog)()}
         maxWidth={false}
         PaperProps={{
           sx: {
@@ -1938,7 +1938,7 @@ function GestionCertificacionesCredito() {
       {/* Dialog para partidas de un formato afectado */}
       <Dialog
         open={openFormatoDetalleDialog}
-        onClose={handleCerrarFormatoDetalle}
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarFormatoDetalle)()}
         maxWidth="md"
         fullWidth
         PaperProps={{
@@ -2014,7 +2014,7 @@ function GestionCertificacionesCredito() {
       {/* Dialog para detalles de certificación */}
       <Dialog
         open={openDetallesDialog}
-        onClose={handleCloseDetallesDialog}
+        onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDetallesDialog)()}
         maxWidth="lg"
         fullWidth
         PaperProps={{

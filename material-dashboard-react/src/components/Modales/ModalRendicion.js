@@ -157,7 +157,7 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={(evento, motivo) => motivo !== 'backdropClick' && (onClose)()} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ fontWeight: 'bold', bgcolor: '#f5f5f5' }}>
         📋 Rendir Comprobante - Formato #{formato?.id}
       </DialogTitle>
