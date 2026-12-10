@@ -13,12 +13,20 @@ Coded by www.creative-tim.com
 * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import Icon from '@mui/material/Icon';
 import MDBox from 'components/MDBox';
+import CircularProgress from '@mui/material/CircularProgress';
+
+// Indicador mientras se descarga una página la primera vez (carga diferida)
+const cargandoPagina = (
+  <MDBox display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
+    <CircularProgress />
+  </MDBox>
+);
 import Sidenav from 'examples/Sidenav';
 import Configurator from 'examples/Configurator';
 import theme from 'assets/theme';
@@ -186,7 +194,8 @@ function AppContent() {
     return (
       <ThemeProvider theme={darkMode ? themeDark : theme}>
         <CssBaseline />
-        <Routes>
+        <Suspense fallback={cargandoPagina}>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route
             path="/cambiar-password"
@@ -197,7 +206,8 @@ function AppContent() {
             }
           />
           <Route path="*" element={<Navigate to="/login" />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </ThemeProvider>
     );
   }
@@ -225,13 +235,15 @@ function AppContent() {
           </>
         )}
         {layout === 'vr' && <Configurator />}
-        <Routes>
+        <Suspense fallback={cargandoPagina}>
+          <Routes>
           {getRoutes(rutasFiltradas)}
           {getDynamicRoutes()}
           <Route path="/test/sunat" element={<TestSunat />} />
           <Route path="/cambiar-password" element={<ProtectedRoute><CambiarPassword /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/dashboard" />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </ThemeProvider>
     </CacheProvider>
   ) : (
@@ -252,13 +264,15 @@ function AppContent() {
         </>
       )}
       {layout === 'vr' && <Configurator />}
-      <Routes>
+      <Suspense fallback={cargandoPagina}>
+        <Routes>
         {getRoutes(rutasFiltradas)}
         {getDynamicRoutes()}
         <Route path="/test/sunat" element={<TestSunat />} />
         <Route path="/cambiar-password" element={<ProtectedRoute><CambiarPassword /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/dashboard" />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </ThemeProvider>
   );
 }

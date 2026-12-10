@@ -36,6 +36,7 @@ Coded by www.creative-tim.com
 */
 
 // Material Dashboard 2 React layouts
+import { lazy } from 'react';
 import Dashboard from 'layouts/dashboard';
 import Tables from 'layouts/tables';
 import Billing from 'layouts/billing';
@@ -46,40 +47,38 @@ import SignIn from 'layouts/authentication/sign-in';
 import SignUp from 'layouts/authentication/sign-up';
 
 // Páginas de Comisiones
-import ListarComisiones from 'pages/Comisiones/ListarComisiones';
-import NuevaComision from 'pages/Comisiones/NuevaComision';
-import DetallesComision from 'pages/Comisiones/DetallesComision';
+const ListarComisiones = lazy(() => import('pages/Comisiones/ListarComisiones'));
+const NuevaComision = lazy(() => import('pages/Comisiones/NuevaComision'));
+const DetallesComision = lazy(() => import('pages/Comisiones/DetallesComision'));
 
 // Páginas de Gestión
-import {
-  GestionAmbitos,
-  GestionClasificadores,
-  GestionUsuarios,
-  GestionComisiones,
-  GestionCorrelativos,
-  GestionTipoComprobante,
-  GestionProveedor,
-  ValidarComprobante,
-} from 'pages/Gestion';
-import GestionCostosViaje from 'pages/Gestion/GestionCostosViaje';
-import GestionMetas from 'pages/Gestion/GestionMetas';
-import GestionFuentesFinanciamiento from 'pages/Gestion/GestionFuentesFinanciamiento';
-import GestionCargos from 'pages/Gestion/GestionCargos';
-import GestionFeriados from 'pages/Gestion/GestionFeriados';
-import SeguimientoVencimientos from 'pages/Gestion/SeguimientoVencimientos';
-import EmisionFormatos from 'pages/Gestion/EmisionFormatos';
-import GestionCertificacionesCredito from 'pages/Gestion/GestionCertificacionesCredito';
-import GestionCertificacionesFormatos from 'pages/Gestion/GestionCertificacionesFormatos';
+const GestionAmbitos = lazy(() => import('pages/Gestion/GestionAmbitos'));
+const GestionClasificadores = lazy(() => import('pages/Gestion/GestionClasificadores'));
+const GestionUsuarios = lazy(() => import('pages/Gestion/GestionUsuarios'));
+const GestionComisiones = lazy(() => import('pages/Gestion/GestionComisiones'));
+const GestionCorrelativos = lazy(() => import('pages/Gestion/GestionCorrelativos'));
+const GestionTipoComprobante = lazy(() => import('pages/Gestion/GestionTipoComprobante'));
+const GestionProveedor = lazy(() => import('pages/Gestion/GestionProveedor'));
+const ValidarComprobante = lazy(() => import('pages/Gestion/ValidarComprobante'));
+const GestionCostosViaje = lazy(() => import('pages/Gestion/GestionCostosViaje'));
+const GestionMetas = lazy(() => import('pages/Gestion/GestionMetas'));
+const GestionFuentesFinanciamiento = lazy(() => import('pages/Gestion/GestionFuentesFinanciamiento'));
+const GestionCargos = lazy(() => import('pages/Gestion/GestionCargos'));
+const GestionFeriados = lazy(() => import('pages/Gestion/GestionFeriados'));
+const SeguimientoVencimientos = lazy(() => import('pages/Gestion/SeguimientoVencimientos'));
+const EmisionFormatos = lazy(() => import('pages/Gestion/EmisionFormatos'));
+const GestionCertificacionesCredito = lazy(() => import('pages/Gestion/GestionCertificacionesCredito'));
+const GestionCertificacionesFormatos = lazy(() => import('pages/Gestion/GestionCertificacionesFormatos'));
 
 // Páginas de Reportes
-import ReportePresupuestos from 'pages/Reportes/ReportePresupuestos';
-import ReportePresupuestoPendiente from 'pages/Reportes/ReportePresupuestoPendiente';
+const ReportePresupuestos = lazy(() => import('pages/Reportes/ReportePresupuestos'));
+const ReportePresupuestoPendiente = lazy(() => import('pages/Reportes/ReportePresupuestoPendiente'));
 
 // Páginas de Aprobaciones
-import GestionAprobaciones from 'pages/Aprobaciones/GestionAprobaciones';
+const GestionAprobaciones = lazy(() => import('pages/Aprobaciones/GestionAprobaciones'));
 
 // Página de Calendario
-import Calendario from 'pages/Calendario/Calendario';
+const Calendario = lazy(() => import('pages/Calendario/Calendario'));
 
 // Página de Test
 
