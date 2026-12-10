@@ -31,7 +31,6 @@ function GestionFuentesFinanciamiento() {
   const [formData, setFormData] = useState({
     nombre: '',
     codigo: '',
-    codigo: '',
     abreviatura: '',
     descripcion: '',
   });

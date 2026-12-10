@@ -32,29 +32,6 @@ const apiService = {
     return await response.json();
   },
 
-  // Atajos HTTP usados por varias pantallas (get/post/put/delete)
-  get(endpoint) {
-    return this.request(endpoint);
-  },
-
-  post(endpoint, body) {
-    return this.request(endpoint, {
-      method: 'POST',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  },
-
-  put(endpoint, body) {
-    return this.request(endpoint, {
-      method: 'PUT',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  },
-
-  delete(endpoint) {
-    return this.request(endpoint, { method: 'DELETE' });
-  },
-
   // ========== AUTENTICACIÓN ==========
   async registrar(datos) {
     return this.request('/auth/registrar', {
@@ -301,11 +278,6 @@ const apiService = {
   // 🆕 Obtener certificados disponibles por META
   async obtenerCertificadosPorMeta(metaId) {
     return this.request(`/certificaciones-credito/por-meta/${metaId}`);
-  },
-
-  // 🆕 Obtener detalles completos de una certificación (con clasificadores)
-  async obtenerDetallesCertificacion(certificacionId) {
-    return this.request(`/certificaciones-credito/${certificacionId}`);
   },
 
   // 🆕 Obtener solo los clasificadores de una certificación

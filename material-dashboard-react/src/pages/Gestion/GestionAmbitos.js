@@ -261,7 +261,6 @@ function GestionAmbitos() {
                         accessor: 'acciones',
                         disableSortBy: true,
                         width: '15%',
-                        disableSortBy: true,
                         // eslint-disable-next-line react/prop-types
                         Cell: ({ row }) => (
                           <MDBox display="flex" justifyContent="flex-end" gap={0.5}>
@@ -366,7 +365,6 @@ function GestionAmbitos() {
                                   accessor: 'acciones',
                                   disableSortBy: true,
                                   width: '15%',
-                                  disableSortBy: true,
                                   // eslint-disable-next-line react/prop-types
                                   Cell: ({ row }) => (
                                     <MDBox display="flex" justifyContent="flex-end" gap={0.5}>

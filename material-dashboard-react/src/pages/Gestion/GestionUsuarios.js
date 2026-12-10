@@ -308,7 +308,6 @@ function GestionUsuarios() {
                       accessor: 'acciones',
                       disableSortBy: true,
                       width: '6%',
-                      disableSortBy: true,
                       // eslint-disable-next-line react/prop-types
                       Cell: ({ row }) => (
                         <MDBox display="flex" justifyContent="flex-end" gap={0.2}>

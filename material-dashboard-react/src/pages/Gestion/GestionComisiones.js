@@ -2991,8 +2991,6 @@ function GestionComisiones() {
               Cancelar
             </MDButton>
             <MDButton
-              variant="contained"
-              color="info"
               onClick={() => {
                 // Actualizar el comisionado en la lista
                 const comisionadoIndex = comisionados.findIndex(
