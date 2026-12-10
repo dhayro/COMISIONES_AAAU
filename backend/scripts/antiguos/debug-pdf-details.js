@@ -8,7 +8,7 @@ const path = require('path');
 const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
 
 // Leer PDF - buscar en directorio padre
-const pdfPath = path.join(__dirname, '..', 'CCP 2658 AAA UCAYALI - MARZO 2026.pdf');
+const pdfPath = path.join(__dirname, '..', '..', '..', 'CCP 2658 AAA UCAYALI - MARZO 2026.pdf');
 const pdfBuffer = fs.readFileSync(pdfPath);
 
 // Enviar al servidor

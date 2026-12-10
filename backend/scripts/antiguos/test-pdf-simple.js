@@ -31,7 +31,7 @@ async function testPdfExtraction() {
       global.Path2D = class Path2D {};
     }
     
-    const pdfPath = path.join(__dirname, '..', 'CCP 2658 AAA UCAYALI - MARZO 2026.pdf');
+    const pdfPath = path.join(__dirname, '..', '..', '..', 'CCP 2658 AAA UCAYALI - MARZO 2026.pdf');
     
     if (!fs.existsSync(pdfPath)) {
       console.log('❌ PDF no encontrado');

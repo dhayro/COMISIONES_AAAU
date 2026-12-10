@@ -7,12 +7,12 @@ const path = require('path');
 async function testPdfExtraction() {
   try {
     // Leer el archivo PDF
-    const pdfPath = path.join(__dirname, '..', 'CCP 2658 AAA UCAYALI - MARZO 2026.pdf');
+    const pdfPath = path.join(__dirname, '..', '..', '..', 'CCP 2658 AAA UCAYALI - MARZO 2026.pdf');
     
     if (!fs.existsSync(pdfPath)) {
       console.log('❌ Archivo PDF no encontrado en:', pdfPath);
       console.log('📂 Archivos en directorio padre:');
-      const parentDir = path.join(__dirname, '..');
+      const parentDir = path.join(__dirname, '..', '..', '..');
       const files = fs.readdirSync(parentDir);
       files.forEach(f => console.log('  -', f));
       return;

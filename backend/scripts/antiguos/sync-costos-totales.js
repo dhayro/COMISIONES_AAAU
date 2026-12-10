@@ -1,4 +1,4 @@
-const { pool } = require('./config/database');
+const { pool } = require('../../config/database');
 
 /**
  * Script para sincronizar costo_total_comision con la suma real de comision_comisionados.monto
