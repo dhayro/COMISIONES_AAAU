@@ -82,7 +82,6 @@ import GestionAprobaciones from 'pages/Aprobaciones/GestionAprobaciones';
 import Calendario from 'pages/Calendario/Calendario';
 
 // Página de Test
-import TestSunat from 'pages/Test/TestSunat';
 
 // @mui icons
 import Icon from '@mui/material/Icon';
@@ -167,16 +166,6 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/seguimiento/vencimientos',
         component: <SeguimientoVencimientos />,
         },
-      { type: 'divider', key: 'divider-dev-jefe' },
-      { type: 'title', title: 'Desarrollo', key: 'desarrollo-title-jefe' },
-      {
-        type: 'collapse',
-        name: '🧪 Test SUNAT API',
-        key: 'test-sunat-jefe',
-        icon: <Icon fontSize="small">science</Icon>,
-        route: '/test/sunat',
-        component: <TestSunat />,
-      }
     );
     return rutasFiltradas;
   }
@@ -218,16 +207,6 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/calendario',
         component: <Calendario />,
       },
-      { type: 'divider', key: 'divider-dev-usuario' },
-      { type: 'title', title: 'Desarrollo', key: 'desarrollo-title-usuario' },
-      {
-        type: 'collapse',
-        name: '🧪 Test SUNAT API',
-        key: 'test-sunat-usuario',
-        icon: <Icon fontSize="small">science</Icon>,
-        route: '/test/sunat',
-        component: <TestSunat />,
-      }
     );
     return rutasFiltradas;
   }
@@ -310,16 +289,6 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/seguimiento/vencimientos',
         component: <SeguimientoVencimientos />,
         },
-      { type: 'divider', key: 'divider-dev-admin' },
-      { type: 'title', title: 'Desarrollo', key: 'desarrollo-title-admin' },
-      {
-        type: 'collapse',
-        name: '🧪 Test SUNAT API',
-        key: 'test-sunat-admin',
-        icon: <Icon fontSize="small">science</Icon>,
-        route: '/test/sunat',
-        component: <TestSunat />,
-      }
     );
     return rutasFiltradas;
   }
@@ -523,23 +492,6 @@ const allRoutes = [
     icon: <Icon fontSize="small">event</Icon>,
     route: '/calendario',
     component: <Calendario />,
-  },
-  {
-    type: 'divider',
-    key: 'divider-dev',
-  },
-  {
-    type: 'title',
-    title: 'Desarrollo',
-    key: 'desarrollo-title',
-  },
-  {
-    type: 'collapse',
-    name: '🧪 Test SUNAT API',
-    key: 'test-sunat',
-    icon: <Icon fontSize="small">science</Icon>,
-    route: '/test/sunat',
-    component: <TestSunat />,
   },
 ];
 
