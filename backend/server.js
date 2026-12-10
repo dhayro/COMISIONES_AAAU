@@ -32,7 +32,16 @@ app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 
 // Middleware
-app.use(cors());
+// Solo el frontend del sistema puede llamar a la API desde un navegador.
+// Se puede ampliar con CORS_ORIGENES (lista separada por comas). Sin origen (servidor, pruebas) se permite.
+const origenesPermitidos = (
+  process.env.CORS_ORIGENES ||
+  'https://comisiones.mmmcontratistasgenerales.com,http://172.10.9.11:3001,http://localhost:3000,http://localhost:3001'
+)
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+app.use(cors({ origin: (origen, cb) => cb(null, !origen || origenesPermitidos.includes(origen)) }));
 app.use(express.json());
 
 // Documentación Swagger
