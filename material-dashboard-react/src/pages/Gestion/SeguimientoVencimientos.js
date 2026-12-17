@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Autocomplete, Card, Checkbox, CircularProgress, InputAdornment, TextField } from '@mui/material';
+import { Autocomplete, Card, Checkbox, CircularProgress, InputAdornment, TextField, Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Tooltip } from '@mui/material';
 import FilterListIcon from '@mui/icons-material/FilterList';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import MDBox from 'components/MDBox';
 import MDBadge from 'components/MDBadge';
 import MDTypography from 'components/MDTypography';
+import MDButton from 'components/MDButton';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
 import Footer from 'examples/Footer';
@@ -57,6 +59,9 @@ function SeguimientoVencimientos() {
   const [error, setError] = useState('');
   const [filtroCcp, setFiltroCcp] = useState([]);
   const [filtroSituacion, setFiltroSituacion] = useState('');
+  const [detallesVisible, setDetallesVisible] = useState(false);
+  const [formatoSeleccionado, setFormatoSeleccionado] = useState(null);
+  const [detallesFormato, setDetallesFormato] = useState([]);
 
   useEffect(() => {
     const cargar = async () => {
@@ -119,6 +124,17 @@ function SeguimientoVencimientos() {
     enPlazo: filas.filter((f) => f.dias > 3).length,
   }), [filas]);
 
+  const verDetalles = async (formato) => {
+    try {
+      const detalles = await api.obtenerFormatoEmisionPorId(formato.id);
+      setFormatoSeleccionado(formato);
+      setDetallesFormato(detalles.detalles || []);
+      setDetallesVisible(true);
+    } catch (err) {
+      console.error('Error al cargar detalles:', err);
+    }
+  };
+
   /* eslint-disable react/prop-types, react/display-name */
   const columnas = [
     { Header: 'N° Formato', accessor: 'numero_documento', width: '11%', align: 'center' },
@@ -137,8 +153,8 @@ function SeguimientoVencimientos() {
         ),
     },
     {
-      Header: 'Monto CCP',
-      accessor: 'certificacion_monto',
+      Header: 'Monto Total',
+      accessor: 'monto_total',
       width: '9%',
       align: 'center',
       Cell: ({ value }) => (value != null ? parseFloat(value).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'),
@@ -169,12 +185,29 @@ function SeguimientoVencimientos() {
     {
       Header: 'Situación',
       accessor: 'dias',
-      width: '14%',
+      width: '11%',
       align: 'center',
       Cell: ({ value }) => {
         const { texto, color } = situacionDe(value);
         return <MDBadge badgeContent={texto} color={color} variant="gradient" size="sm" sx={estiloBadge} />;
       },
+    },
+    {
+      Header: 'Acciones',
+      id: 'acciones',
+      width: '8%',
+      align: 'center',
+      Cell: ({ row }) => (
+        <Tooltip title="Ver detalles">
+          <IconButton
+            size="small"
+            onClick={() => verDetalles(row.original)}
+            sx={{ color: '#1A73E8' }}
+          >
+            <InfoOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      ),
     },
   ];
   /* eslint-enable react/prop-types, react/display-name */
@@ -279,7 +312,7 @@ function SeguimientoVencimientos() {
                   table={{ columns: columnas, rows: filasVisibles }}
                   canSearch
                   isSorted={true}
-                  entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20, 50] }}
+                  entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                   showTotalEntries
                   noEndBorder
                   vistaMovil
@@ -289,6 +322,197 @@ function SeguimientoVencimientos() {
           </MDBox>
         </Card>
       </MDBox>
+
+      <Dialog
+        open={detallesVisible}
+        onClose={(e, motivo) => motivo !== 'backdropClick' && setDetallesVisible(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Detalles de la Comisión</DialogTitle>
+        <DialogContent sx={{ maxHeight: '70vh', overflowY: 'auto' }}>
+          {formatoSeleccionado && (
+            <MDBox sx={{ mt: 2 }}>
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                01 · Información del documento
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">N° de documento</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.numero_documento || '-'}</MDTypography>
+                </MDBox>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Estado del formato</MDTypography>
+                  <MDBox sx={{ mt: 0.5 }}>
+                    <MDBadge badgeContent={formatoSeleccionado.estado_emision} color={colorEstado(formatoSeleccionado.estado_emision)} variant="gradient" size="sm" sx={estiloBadge} />
+                  </MDBox>
+                </MDBox>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Tipo de emisión</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.tipo_emision || '-'}</MDTypography>
+                </MDBox>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">SIAF</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.numero_siaf || '-'}</MDTypography>
+                </MDBox>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">CUT</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.numero_cut || '-'}</MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                02 · Información del comisionado
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Comisionado</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.usuario_nombre || '-'}</MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                03 · Ámbito y destinos
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Ámbito</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.ambito_nombre || '-'}</MDTypography>
+                </MDBox>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Destinos</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.lugar || '-'}</MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                04 · Período de la comisión
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Fecha de salida</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.fecha_salida ? new Date(String(formatoSeleccionado.fecha_salida).slice(0, 10) + 'T00:00:00').toLocaleDateString('es-PE') : '-'}</MDTypography>
+                </MDBox>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Fecha de retorno</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.fecha_retorno ? new Date(String(formatoSeleccionado.fecha_retorno).slice(0, 10) + 'T00:00:00').toLocaleDateString('es-PE') : '-'}</MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                05 · Modalidad de viaje
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Modalidad</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.modalidad_viaje || '-'}</MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                06 · Información presupuestal
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">CCP (certificación)</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.certificacion_nota ? (
+                    <MDBadge badgeContent={formatoSeleccionado.certificacion_nota} color={colorCcp(formatoSeleccionado.certificacion_nota)} variant="gradient" size="sm" sx={estiloBadge} max={Number.MAX_SAFE_INTEGER} />
+                  ) : '-'}</MDTypography>
+                </MDBox>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Monto de la comisión</MDTypography>
+                  <MDTypography variant="body2">
+                    {formatoSeleccionado.monto_total != null
+                      ? parseFloat(formatoSeleccionado.monto_total).toLocaleString('es-PE', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : '-'}
+                  </MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                07 · Control de rendición
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Estado de rendición</MDTypography>
+                  <MDBox sx={{ mt: 0.5 }}>
+                    {formatoSeleccionado.dias !== undefined && (
+                      <MDBadge
+                        badgeContent={situacionDe(formatoSeleccionado.dias).texto}
+                        color={situacionDe(formatoSeleccionado.dias).color}
+                        variant="gradient"
+                        size="sm"
+                        sx={estiloBadge}
+                      />
+                    )}
+                  </MDBox>
+                </MDBox>
+                <MDBox mb={1}>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Fecha de vencimiento</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.vencimiento ? formatoSeleccionado.vencimiento.toLocaleDateString('es-PE') : '-'}</MDTypography>
+                </MDBox>
+                <MDBox>
+                  <MDTypography variant="caption" fontWeight="bold" color="secondary">Comprobantes</MDTypography>
+                  <MDTypography variant="body2">{formatoSeleccionado.comprobantes_count || 0}</MDTypography>
+                </MDBox>
+              </MDBox>
+
+              <MDTypography variant="caption" fontWeight="bold" color="info" sx={{ textTransform: 'uppercase' }}>
+                08 · Partidas del formato
+              </MDTypography>
+              <MDBox sx={{ mt: 1, mb: 2, p: 2, border: '1px solid #e8eaed', borderRadius: '8px', backgroundColor: '#fafbfc' }}>
+                {detallesFormato.length > 0 ? (
+                  <MDBox sx={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: '#f5f5f5', borderBottom: '1px solid #ddd' }}>
+                          <th style={{ padding: '8px', textAlign: 'left', fontWeight: 'bold' }}>Clasificador</th>
+                          <th style={{ padding: '8px', textAlign: 'right', fontWeight: 'bold' }}>Monto (S/.)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {detallesFormato.map((detalle, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid #eee' }}>
+                            <td style={{ padding: '8px', textAlign: 'left' }}>{detalle.clasificador_nombre}</td>
+                            <td style={{ padding: '8px', textAlign: 'right' }}>
+                              {parseFloat(detalle.monto).toLocaleString('es-PE', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr style={{ backgroundColor: '#f9f9f9', fontWeight: 'bold', borderTop: '2px solid #ddd' }}>
+                          <td style={{ padding: '8px', textAlign: 'left' }}>Total</td>
+                          <td style={{ padding: '8px', textAlign: 'right' }}>
+                            {parseFloat(detallesFormato.reduce((sum, d) => sum + parseFloat(d.monto || 0), 0)).toLocaleString('es-PE', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </MDBox>
+                ) : (
+                  <MDTypography variant="body2" color="text">
+                    No hay partidas
+                  </MDTypography>
+                )}
+              </MDBox>
+            </MDBox>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <MDButton color="secondary" onClick={() => setDetallesVisible(false)}>
+            Cerrar
+          </MDButton>
+        </DialogActions>
+      </Dialog>
+
       <Footer />
     </DashboardLayout>
   );

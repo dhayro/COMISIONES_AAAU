@@ -1,0 +1,4 @@
+/* SweetAlert2 debe quedar por encima de la barra superior (AppBar, z-index 1100) y de los diálogos (1300). */
+.swal2-container {
+  z-index: 1400 !important;
+}

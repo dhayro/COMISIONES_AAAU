@@ -7,11 +7,11 @@ import {
   DialogContent,
   DialogTitle,
   TextField,
+  Autocomplete,
   Button,
   Card,
   IconButton,
   Tooltip,
-  MenuItem,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -26,6 +26,7 @@ import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
 import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
+import SelectBuscador from 'components/SelectBuscador';
 
 function GestionUsuarios() {
   const [usuarios, setUsuarios] = useState([]);
@@ -41,6 +42,7 @@ function GestionUsuarios() {
     dni: '',
     rol: 'usuario',
     ambito_id: null,
+    ambitos: [],
     cargo_id: null,
   });
   const [error, setError] = useState('');
@@ -90,6 +92,7 @@ function GestionUsuarios() {
         dni: usuario.dni || '',
         rol: usuario.rol,
         ambito_id: usuario.ambito_id || null,
+        ambitos: [usuario.ambito_id, ...(usuario.ambitos_ids ? usuario.ambitos_ids.split(',').map(Number) : [])].filter((x, i, a) => x && a.indexOf(x) === i),
         cargo_id: usuario.cargo_id || null,
       });
     } else {
@@ -101,6 +104,7 @@ function GestionUsuarios() {
         dni: '',
         rol: 'usuario',
         ambito_id: null,
+        ambitos: [],
         cargo_id: null,
       });
     }
@@ -117,6 +121,7 @@ function GestionUsuarios() {
       dni: '',
       rol: 'usuario',
       ambito_id: null,
+      ambitos: [],
       cargo_id: null,
     });
     setEditingId(null);
@@ -424,65 +429,49 @@ function GestionUsuarios() {
               placeholder="Ej: 12345678"
               inputProps={{ maxLength: 8, pattern: '[0-9]*' }}
             />
-            <TextField
+            <SelectBuscador
               fullWidth
               label="Rol"
               value={formData.rol}
-              onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
-              select
+              onChange={(v) => setFormData({ ...formData, rol: v })}
+              options={[
+                { value: 'admin', label: 'Administrador' },
+                { value: 'jefe', label: 'Jefe' },
+                { value: 'usuario', label: 'Usuario' },
+                { value: 'administrativo', label: 'Administrativo' },
+              ]}
+              disableClearable
               variant="outlined"
               size="small"
               sx={{ mb: 2 }}
-            >
-              <MenuItem value="admin">Administrador</MenuItem>
-              <MenuItem value="jefe">Jefe</MenuItem>
-              <MenuItem value="usuario">Usuario</MenuItem>
-              <MenuItem value="administrativo">Administrativo</MenuItem>
-            </TextField>
-            <TextField
+            />
+            <SelectBuscador
               fullWidth
               label="Cargo"
+              placeholder="Seleccionar cargo..."
               value={formData.cargo_id || ''}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  cargo_id: e.target.value ? parseInt(e.target.value) : null,
-                })
-              }
-              select
+              onChange={(v) => setFormData({ ...formData, cargo_id: v ? parseInt(v, 10) : null })}
+              options={cargos.map((cargo) => ({ value: cargo.id, label: cargo.nombre }))}
               variant="outlined"
               size="small"
               sx={{ mb: 2 }}
-            >
-              <MenuItem value="">Seleccionar cargo...</MenuItem>
-              {cargos.map((cargo) => (
-                <MenuItem key={cargo.id} value={cargo.id}>
-                  {cargo.nombre}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
+            />
+            <Autocomplete
+              multiple
               fullWidth
-              label="Ámbito"
-              value={formData.ambito_id || ''}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  ambito_id: e.target.value ? parseInt(e.target.value) : null,
-                })
-              }
-              select
-              variant="outlined"
               size="small"
+              options={ambitos.map((a) => a.id)}
+              getOptionLabel={(id) => {
+                const a = ambitos.find((x) => x.id === id);
+                return a ? `${a.nombre_corto} - ${a.nombre_largo}` : String(id);
+              }}
+              value={formData.ambitos}
+              onChange={(_, ids) => setFormData({ ...formData, ambitos: ids, ambito_id: ids[0] ?? null })}
+              renderInput={(params) => (
+                <TextField {...params} label="Ámbitos" helperText="El primero es el ámbito principal. Puede asignar varios." />
+              )}
               sx={{ mb: 2 }}
-            >
-              <MenuItem value="">Seleccionar ámbito...</MenuItem>
-              {ambitos.map((ambito) => (
-                <MenuItem key={ambito.id} value={ambito.id}>
-                  {ambito.nombre_corto} - {ambito.nombre_largo}
-                </MenuItem>
-              ))}
-            </TextField>
+            />
             {!editingId && (
               <Alert severity="info" sx={{ mt: 2 }}>
                 Se generará una <strong>contraseña temporal</strong> que se mostrará al crear el usuario.

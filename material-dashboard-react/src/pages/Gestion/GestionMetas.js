@@ -10,7 +10,7 @@ import {
   Card,
   IconButton,
   Tooltip,
-  MenuItem,
+  Autocomplete,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -36,7 +36,7 @@ function GestionMetas() {
     nombre: '',
     numero_meta: '',
     periodo: '',
-    ambito_id: null,
+    ambitos: [],
   });
 
   useEffect(() => {
@@ -75,7 +75,7 @@ function GestionMetas() {
         nombre: meta.nombre,
         numero_meta: meta.numero_meta,
         periodo: meta.periodo,
-        ambito_id: meta.ambito_id || null,
+        ambitos: meta.ambitos_ids ? meta.ambitos_ids.split(',').map(Number) : (meta.ambito_id ? [meta.ambito_id] : []),
       });
     } else {
       setEditingId(null);
@@ -83,7 +83,7 @@ function GestionMetas() {
         nombre: '',
         numero_meta: '',
         periodo: '',
-        ambito_id: null,
+        ambitos: [],
       });
     }
     setOpenDialog(true);
@@ -95,7 +95,7 @@ function GestionMetas() {
       nombre: '',
       numero_meta: '',
       periodo: '',
-      ambito_id: null,
+      ambitos: [],
     });
     setEditingId(null);
   };
@@ -311,8 +311,8 @@ function GestionMetas() {
                     { Header: 'Número', accessor: 'numero_meta', width: '15%' },
                     { Header: 'Período', accessor: 'periodo', width: '15%' },
                     {
-                      Header: 'Ámbito',
-                      accessor: (row) => row.ambito_nombre || 'Sin ámbito',
+                      Header: 'Ámbitos',
+                      accessor: (row) => row.ambitos_nombres || row.ambito_nombre || 'Sin ámbito',
                       width: '18%',
                     },
                     {
@@ -413,23 +413,22 @@ function GestionMetas() {
             }}
             placeholder="Ej: 2026"
           />
-          <TextField
+          <Autocomplete
+            multiple
             fullWidth
-            select
-            label="Ámbito"
-            name="ambito_id"
-            value={formData.ambito_id || ''}
-            onChange={handleInputChange}
-            variant="outlined"
             size="small"
-          >
-            <MenuItem value="">Sin ámbito</MenuItem>
-            {ambitos.map((ambito) => (
-              <MenuItem key={ambito.id} value={ambito.id}>
-                {ambito.nombre_corto}
-              </MenuItem>
-            ))}
-          </TextField>
+            options={ambitos.map((a) => a.id)}
+            getOptionLabel={(id) => {
+              const a = ambitos.find((x) => x.id === id);
+              return a ? `${a.nombre_corto} - ${a.nombre_largo}` : String(id);
+            }}
+            value={formData.ambitos}
+            onChange={(_, ids) => setFormData({ ...formData, ambitos: ids })}
+            renderInput={(params) => (
+              <TextField {...params} label="Ámbitos" helperText="Puede asignar la meta a varios ámbitos. El primero es el principal." />
+            )}
+            sx={{ mb: 2 }}
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDialog}>Cancelar</Button>

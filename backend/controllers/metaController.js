@@ -73,13 +73,13 @@ exports.obtener = async (req, res) => {
 
 exports.crear = async (req, res) => {
   try {
-    const { nombre, numero_meta, periodo, ambito_id } = req.body;
+    const { nombre, numero_meta, periodo, ambito_id, ambitos } = req.body;
 
     if (!nombre || !numero_meta || !periodo) {
       return res.status(400).json({ error: 'Nombre, número de meta y período son requeridos' });
     }
 
-    const id = await Meta.crear({ nombre, numero_meta, periodo, ambito_id });
+    const id = await Meta.crear({ nombre, numero_meta, periodo, ambito_id, ambitos });
     const metaCreada = await Meta.obtenerPorId(id);
 
     res.status(201).json({
@@ -100,9 +100,9 @@ exports.crear = async (req, res) => {
 exports.actualizar = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, numero_meta, periodo, ambito_id } = req.body;
+    const { nombre, numero_meta, periodo, ambito_id, ambitos } = req.body;
 
-    if (!nombre && !numero_meta && !periodo && ambito_id === undefined) {
+    if (!nombre && !numero_meta && !periodo && ambito_id === undefined && ambitos === undefined) {
       return res.status(400).json({ error: 'Debe proporcionar al menos un campo para actualizar' });
     }
 
@@ -115,8 +115,13 @@ exports.actualizar = async (req, res) => {
       nombre: nombre !== undefined ? nombre : metaActual.nombre,
       numero_meta: numero_meta !== undefined ? numero_meta : metaActual.numero_meta,
       periodo: periodo !== undefined ? periodo : metaActual.periodo,
-      ambito_id: ambito_id !== undefined ? ambito_id : metaActual.ambito_id,
     };
+    // Solo se reemplazan los ámbitos si el cliente los envía
+    if (ambitos !== undefined) {
+      datosActualizados.ambitos = ambitos;
+    } else if (ambito_id !== undefined) {
+      datosActualizados.ambito_id = ambito_id;
+    }
 
     await Meta.actualizar(id, datosActualizados);
 

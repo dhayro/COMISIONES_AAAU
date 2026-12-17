@@ -2,6 +2,7 @@ const logger = require('../shared/logger');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/database');
+const UserAmbito = require('../models/UserAmbito');
 
 // Registrar usuario
 const registrar = async (req, res) => {
@@ -85,6 +86,8 @@ const login = async (req, res) => {
         { expiresIn: process.env.JWT_EXPIRE }
       );
 
+      const ambitos = await UserAmbito.deUsuario(user.id);
+
       return res.status(200).json({
         mensaje: 'Login exitoso',
         token,
@@ -95,7 +98,8 @@ const login = async (req, res) => {
           username: username,
           nombre: user.nombre,
           rol: user.rol,
-          ambito_id: user.ambito_id
+          ambito_id: user.ambito_id,
+          ambitos
         }
       });
     } finally {
@@ -114,7 +118,7 @@ const obtenerPerfil = async (req, res) => {
 
     try {
       const [users] = await connection.query(
-        'SELECT id, email, nombre, rol, ambito_id FROM users WHERE id = ?',
+        'SELECT id, email, username, nombre, rol, ambito_id FROM users WHERE id = ?',
         [req.user.id]
       );
 
@@ -122,13 +126,44 @@ const obtenerPerfil = async (req, res) => {
         return res.status(404).json({ error: 'Usuario no encontrado' });
       }
 
-      return res.status(200).json({ usuario: users[0] });
+      // El ámbito activo es el del token (puede ser distinto del principal)
+      const ambitos = await UserAmbito.deUsuario(req.user.id);
+      return res.status(200).json({ usuario: { ...users[0], ambito_id: req.user.ambito_id ?? users[0].ambito_id, ambitos } });
     } finally {
       connection.release();
     }
   } catch (error) {
     logger.error('Error en obtenerPerfil:', error);
     return res.status(500).json({ error: 'Error al obtener perfil' });
+  }
+};
+
+// Cambiar el ámbito de trabajo activo (solo a un ámbito al que pertenece). Emite un token nuevo.
+const cambiarAmbito = async (req, res) => {
+  try {
+    const ambitoId = Number(req.body?.ambito_id);
+    if (!ambitoId) return res.status(400).json({ error: 'Indique el ámbito' });
+
+    const [[usuario]] = await pool.query('SELECT id, email, username, nombre, rol FROM users WHERE id = ? AND activo = 1', [req.user.id]);
+    if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
+    if (!(await UserAmbito.pertenece(usuario.id, ambitoId))) {
+      return res.status(403).json({ error: 'No pertenece a ese ámbito' });
+    }
+
+    const token = jwt.sign(
+      { id: usuario.id, email: usuario.email, username: usuario.username, rol: usuario.rol, ambito_id: ambitoId },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE }
+    );
+    const ambitos = await UserAmbito.deUsuario(usuario.id);
+    return res.status(200).json({
+      mensaje: 'Ámbito de trabajo cambiado',
+      token,
+      usuario: { ...usuario, ambito_id: ambitoId, ambitos },
+    });
+  } catch (error) {
+    logger.error('Error en cambiarAmbito:', error);
+    return res.status(500).json({ error: 'Error al cambiar el ámbito' });
   }
 };
 
@@ -166,4 +201,4 @@ const cambiarPassword = async (req, res) => {
   }
 };
 
-module.exports = { registrar, login, obtenerPerfil, cambiarPassword };
+module.exports = { registrar, login, obtenerPerfil, cambiarPassword, cambiarAmbito };

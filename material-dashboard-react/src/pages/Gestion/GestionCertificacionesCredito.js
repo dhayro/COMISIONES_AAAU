@@ -11,7 +11,6 @@ import {
   Card,
   IconButton,
   Tooltip,
-  MenuItem,
   Autocomplete,
   Box,
 } from '@mui/material';
@@ -39,6 +38,7 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import PdfUploadDialog from 'components/PdfUploadDialog';
 import api, { API_BASE_URL } from 'services/api';
+import SelectBuscador from 'components/SelectBuscador';
 
 // Formato monetario peruano (sin prefijo de moneda)
 const montoPeru = (valor) =>
@@ -1400,18 +1400,13 @@ function GestionCertificacionesCredito() {
               <MDBox p={2}>
 
                 <MDBox display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} alignItems={{ xs: 'stretch', md: 'flex-end' }} flexWrap="wrap">
-                  <TextField
+                  <SelectBuscador
                     label="Filtrar por Ámbito"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <FilterListIcon sx={{ color: '#1A73E8' }} />
-                        </InputAdornment>
-                      ),
-                    }}
-                    select
+                    placeholder="Todos los Ámbitos"
+                    InputLabelProps={{ shrink: true }}
                     value={filtroAmbito || ''}
-                    onChange={(e) => setFiltroAmbito(e.target.value || null)}
+                    onChange={(v) => setFiltroAmbito(v || null)}
+                    options={obtenerAmbितosConCertificaciones().map((ambito) => ambito.nombre_corto)}
                     size="small"
                     sx={{
                       minWidth: 240,
@@ -1425,29 +1420,15 @@ function GestionCertificacionesCredito() {
                       '& .MuiInputLabel-root': { color: '#1A73E8', fontWeight: 600 },
                       '& .MuiInputLabel-root.Mui-focused': { color: '#1557b0' },
                     }}
-                  >
-                    <MenuItem value="">
-                      <em>Todos los Ámbitos</em>
-                    </MenuItem>
-                    {obtenerAmbितosConCertificaciones().map((ambito) => (
-                      <MenuItem key={ambito.id} value={ambito.nombre_corto}>
-                        {ambito.nombre_corto}
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                  />
 
-                  <TextField
+                  <SelectBuscador
                     label="Filtrar por Estado"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <FilterListIcon sx={{ color: '#1A73E8' }} />
-                        </InputAdornment>
-                      ),
-                    }}
-                    select
+                    placeholder="Todos los Estados"
+                    InputLabelProps={{ shrink: true }}
                     value={filtroEstado}
-                    onChange={(e) => setFiltroEstado(e.target.value)}
+                    onChange={(v) => setFiltroEstado(v || '')}
+                    options={['PENDIENTE', 'APROBADO', 'RECHAZADO']}
                     size="small"
                     sx={{
                       minWidth: 240,
@@ -1461,14 +1442,7 @@ function GestionCertificacionesCredito() {
                       '& .MuiInputLabel-root': { color: '#1A73E8', fontWeight: 600 },
                       '& .MuiInputLabel-root.Mui-focused': { color: '#1557b0' },
                     }}
-                  >
-                    <MenuItem value="">
-                      <em>Todos los Estados</em>
-                    </MenuItem>
-                    <MenuItem value="PENDIENTE">PENDIENTE</MenuItem>
-                    <MenuItem value="APROBADO">APROBADO</MenuItem>
-                    <MenuItem value="RECHAZADO">RECHAZADO</MenuItem>
-                  </TextField>
+                  />
 
                   <MDButton
                     variant="gradient"
@@ -1585,20 +1559,21 @@ function GestionCertificacionesCredito() {
             fullWidth
             InputLabelProps={{ shrink: true }}
           />
-          <TextField
+          <SelectBuscador
             label="Estado de Certificación"
             name="estado_certificacion"
             value={formData.estado_certificacion}
-            onChange={handleChange}
-            select
+            onChange={(v) => handleChange({ target: { name: 'estado_certificacion', value: v } })}
+            options={[
+              { value: 'PENDIENTE', label: 'Pendiente' },
+              { value: 'APROBADO', label: 'Aprobado' },
+              { value: 'APROBADA', label: 'Aprobada' },
+              { value: 'RECHAZADO', label: 'Rechazado' },
+              { value: 'RECHAZADA', label: 'Rechazada' },
+            ]}
+            disableClearable
             fullWidth
-          >
-            <MenuItem value="PENDIENTE">Pendiente</MenuItem>
-            <MenuItem value="APROBADO">Aprobado</MenuItem>
-            <MenuItem value="APROBADA">Aprobada</MenuItem>
-            <MenuItem value="RECHAZADO">Rechazado</MenuItem>
-            <MenuItem value="RECHAZADA">Rechazada</MenuItem>
-          </TextField>
+          />
           <TextField
             label="Tipo de Documento"
             name="tipo_documento"

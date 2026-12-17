@@ -92,7 +92,7 @@ function DashboardAdmin() {
               }}
             >
               <MDTypography variant="caption" color="text" fontWeight="regular">
-                <strong>Usuario:</strong> {usuario?.username || 'N/A'}
+                <strong>Usuario:</strong> {usuario?.username || usuario?.nombre || 'N/A'}
               </MDTypography>
               <MDBox mt={0.5} />
               <MDTypography variant="caption" color="text" fontWeight="regular">

@@ -1,5 +1,8 @@
 // Rutas de Reportes y sincronización de costos. Las registra routes/comisiones.js, que ya aplica la autenticación.
 const comisionController = require('../../controllers/comisionController');
+const transparenciaController = require('../../controllers/transparenciaController');
+const alertasController = require('../../controllers/alertasController');
+const controlViaticosController = require('../../controllers/controlViaticosController');
 
 module.exports = (router) => {
   // ========== REPORTES ==========
@@ -31,6 +34,26 @@ module.exports = (router) => {
    *         description: Lista de comisiones con presupuesto asignado
    */
   router.get('/reportes/presupuestos', comisionController.obtenerReportePresupuestos);
+
+  // Portal de Transparencia: viáticos (JSON para la pantalla y Excel con el formato VC_VIATICOS_*)
+  router.get('/reportes/transparencia/viaticos', transparenciaController.listarViaticos);
+  router.get('/reportes/transparencia/viaticos-excel', transparenciaController.excelViaticos);
+  router.get('/reportes/transparencia/sin-siaf-excel', transparenciaController.excelControlPosterior);
+  router.post('/reportes/transparencia/enviados', transparenciaController.marcarEnviados);
+
+  // Campana de la barra superior: comprobantes pendientes de validar (en el ámbito de trabajo)
+  router.get('/alertas/comprobantes-por-validar', alertasController.comprobantesPorValidar);
+  // Campana del usuario: comprobantes observados (rechazados) de sus propias rendiciones
+  router.get('/alertas/mis-rendiciones-observadas', alertasController.misRendicionesObservadas);
+
+  // Control de viáticos (admin: todo; administrativo: su ámbito). Tope diario S/ 320 en 23.2.1.2.2
+  router.get('/reportes/control-viaticos', controlViaticosController.controlViaticos);
+  router.put('/reportes/control-viaticos/rendicion/:id/reparto', controlViaticosController.definirReparto);
+  router.post('/reportes/control-viaticos/rendicion/:id/solicitar-reparto', controlViaticosController.solicitarReparto);
+  router.get('/reportes/control-viaticos/observaciones', controlViaticosController.observaciones);
+
+  // Listado de emisiones de formato que son viáticos, por rango de fecha de emisión
+  router.get('/reportes/emisiones-viaticos', transparenciaController.listarEmisionesViaticos);
 
   /**
    * @route GET /reportes/presupuestos-pendientes

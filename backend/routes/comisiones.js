@@ -18,5 +18,6 @@ require('./gestion/cargos')(router);
 require('./gestion/certificacionesCredito')(router);
 require('./gestion/formatosEmisiones')(router);
 require('./gestion/feriados')(router);
+require('./gestion/papeletas')(router);
 
 module.exports = router;

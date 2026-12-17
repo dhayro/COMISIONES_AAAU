@@ -307,29 +307,39 @@ exports.obtenerProximoNumero = async (req, res) => {
   try {
     const { usuarioId } = req.params;
     const anoActual = new Date().getFullYear();
-    
-    const [controles] = await pool.query(
-      `SELECT id, numero_proximo, prefijo FROM correlativo_control 
-       WHERE usuario_id = ? AND ano = ? AND activo = 1`,
-      [usuarioId, anoActual]
-    );
-    
-    if (controles.length === 0) {
-      return res.status(404).json({ 
-        error: 'No existe control de correlativo para este usuario' 
-      });
+
+    const [[usuario]] = await pool.query('SELECT id, iniciales FROM users WHERE id = ?', [usuarioId]);
+    if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
+    if (!usuario.iniciales) {
+      return res.status(400).json({ error: 'El usuario no tiene iniciales registradas; no se puede numerar sus formatos' });
     }
-    
+
+    // Un correlativo por usuario y año. Si no existe, se crea desde 001 con sus iniciales.
+    await pool.query(
+      `INSERT IGNORE INTO correlativo_control (usuario_id, ano, numero_inicial, numero_proximo, prefijo, descripcion, creado_por)
+       VALUES (?, ?, 1, 1, ?, 'Creado automáticamente', ?)`,
+      [usuario.id, anoActual, usuario.iniciales, usuario.id]
+    );
+    await pool.query(
+      `UPDATE correlativo_control SET prefijo = ? WHERE usuario_id = ? AND ano = ? AND activo = 1 AND (prefijo IS NULL OR prefijo = '')`,
+      [usuario.iniciales, usuario.id, anoActual]
+    );
+
+    const [controles] = await pool.query(
+      `SELECT id, numero_proximo, prefijo FROM correlativo_control WHERE usuario_id = ? AND ano = ? AND activo = 1`,
+      [usuario.id, anoActual]
+    );
     const control = controles[0];
-    // Formato: NUMERO_SECUENCIAL-INICIALES-AÑO (ejemplo: 001-DKT-2026)
+    // Formato: NUMERO_SECUENCIAL-INICIALES-AÑO (ejemplo: 019-DKT-2026)
     const numeroDocumento = `${String(control.numero_proximo).padStart(3, '0')}-${control.prefijo}-${anoActual}`;
-    
+
     res.json({
       message: 'Próximo número obtenido',
-      numeroDocumento: numeroDocumento,
+      numeroDocumento,
+      numero_documento: numeroDocumento,
       prefijo: control.prefijo,
       numero: control.numero_proximo,
-      ano: anoActual
+      ano: anoActual,
     });
   } catch (error) {
     logger.error('❌ Error obteniendo próximo número:', error.message);

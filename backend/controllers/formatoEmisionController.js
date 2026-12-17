@@ -171,14 +171,12 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ error: 'Faltan campos obligatorios: usuario_id, numero_documento, fecha_emision' });
     }
 
-    // Formato DIRECTO (sin comisión): debe llevar certificación y al menos una partida del CCP
-    if (!comision_id) {
-      const tienePartidaCCP = Array.isArray(detalles) && detalles.some(d => d.detalles_certificacion_credito_id);
-      if (!certificacion_id || !tienePartidaCCP) {
-        return res.status(400).json({
-          error: 'Un formato sin comisión requiere certificación (CCP) y al menos una partida presupuestal'
-        });
-      }
+    // Formato DIRECTO (sin comisión): la certificación (CCP) es opcional al guardar. Sin CCP queda en BORRADOR
+    // y pasa a EMITIDO cuando se le asigne la certificación (el estado se calcula en el servidor).
+    if (!comision_id && (!Array.isArray(detalles) || detalles.length === 0)) {
+      return res.status(400).json({
+        error: 'Un formato sin comisión requiere al menos un detalle'
+      });
     }
 
     // 🔧 VALIDACIÓN: Verificar si ya existe un formato para esta comisión + usuario
@@ -197,10 +195,24 @@ exports.crear = async (req, res) => {
     }
 
     // Cabecera, detalles y presupuesto en una sola transacción: si algo falla, no queda nada a medias
+    // Ámbito del formato: el de la comisión; si es directo, el ámbito de trabajo activo (o el principal del titular)
+    let ambitoFormato = null;
+    if (comision_id) {
+      const [[com]] = await pool.query('SELECT ambito_id FROM comisiones WHERE id = ?', [comision_id]);
+      ambitoFormato = com?.ambito_id || null;
+    } else {
+      ambitoFormato = req.user.ambito_id || null;
+      if (!ambitoFormato) {
+        const [[us]] = await pool.query('SELECT ambito_id FROM users WHERE id = ?', [usuario_id]);
+        ambitoFormato = us?.ambito_id || null;
+      }
+    }
+
     const formatoId = await enTransaccion(async (conn) => {
       const idCreado = await FormatoEmision.crear({
         comision_id,
         usuario_id,
+        ambito_id: ambitoFormato,
         costo_viaje_id: costo_viaje_id || null,
         meta_id: meta_id || null,  // 🆕 Pasar meta_id
         certificacion_id: certificacion_id || null,  // 🆕 Pasar certificacion_id
@@ -806,6 +818,9 @@ exports.actualizarSiafCut = async (req, res) => {
     const formato = await FormatoEmision.obtenerPorId(id);
     if (!formato) {
       return res.status(404).json({ error: 'Formato no encontrado' });
+    }
+    if (!formato.certificacion_id) {
+      return res.status(400).json({ error: 'Primero asigne la certificación (CCP) al formato; sin CCP no se registra SIAF ni CUT' });
     }
 
     const digitosSiaf = String(numero_siaf || '').replace(/\D/g, '');

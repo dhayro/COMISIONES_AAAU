@@ -4,8 +4,9 @@ const { respuestaError500 } = require('../shared/errores');
 
 exports.listar = async (req, res) => {
   try {
-    const { razon_social, tipo_documento } = req.query;
+    const { razon_social, tipo_documento, es_grifo } = req.query;
     const filtros = {};
+    if (es_grifo === '1' || es_grifo === 'true') filtros.soloGrifos = true;
     if (razon_social) filtros.razon_social = razon_social;
     if (tipo_documento) filtros.tipo_documento = tipo_documento;
 
@@ -27,6 +28,7 @@ exports.crear = async (req, res) => {
       telefono,
       email,
       contacto_nombre,
+      es_grifo,
     } = req.body;
 
     if (!razon_social) {
@@ -49,6 +51,7 @@ exports.crear = async (req, res) => {
       telefono,
       email,
       contacto_nombre,
+      es_grifo,
     });
 
     return res.status(201).json({ success: true, proveedor: creado });

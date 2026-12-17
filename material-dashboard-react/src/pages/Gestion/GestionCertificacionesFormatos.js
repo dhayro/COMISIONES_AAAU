@@ -837,7 +837,7 @@ const GestionCertificacionesFormatos = () => {
                 }}
                 canSearch={true}
                 isSorted={true}
-                entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20, 25] }}
+                entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                 showTotalEntries={true}
                 noEndBorder
                 vistaMovil

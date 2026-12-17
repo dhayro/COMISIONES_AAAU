@@ -26,6 +26,9 @@ import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
 import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
+import SelectBuscador from 'components/SelectBuscador';
+import AutorizadoresAmbitoDialog from 'pages/Gestion/components/AutorizadoresAmbitoDialog';
+import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
 
 function GestionAmbitos() {
   const [ambitos, setAmbitos] = useState([]);
@@ -33,11 +36,15 @@ function GestionAmbitos() {
   const [loading, setLoading] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [autorizadorAmbito, setAutorizadorAmbito] = useState(null);
   const [selectedAAA, setSelectedAAA] = useState(null);
   const [formData, setFormData] = useState({
     nombre_corto: '',
     nombre_largo: '',
     dependencia_id: null,
+    codigo: '',
+    direccion: '',
+    telefono: '',
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -72,6 +79,9 @@ function GestionAmbitos() {
         nombre_corto: ambito.nombre_corto,
         nombre_largo: ambito.nombre_largo,
         dependencia_id: ambito.dependencia_id || null,
+        codigo: ambito.codigo || '',
+        direccion: ambito.direccion || '',
+        telefono: ambito.telefono || '',
       });
     } else {
       setEditingId(null);
@@ -79,6 +89,9 @@ function GestionAmbitos() {
         nombre_corto: '',
         nombre_largo: '',
         dependencia_id: selectedAAA,
+        codigo: '',
+        direccion: '',
+        telefono: '',
       });
     }
     setOpenDialog(true);
@@ -90,6 +103,9 @@ function GestionAmbitos() {
       nombre_corto: '',
       nombre_largo: '',
       dependencia_id: null,
+      codigo: '',
+      direccion: '',
+      telefono: '',
     });
     setEditingId(null);
   };
@@ -97,6 +113,10 @@ function GestionAmbitos() {
   const handleGuardar = async () => {
     if (!formData.nombre_corto.trim() || !formData.nombre_largo.trim()) {
       setError('Los campos nombre corto y nombre largo son requeridos');
+      return;
+    }
+    if (formData.codigo && !/^\d{3}$/.test(formData.codigo)) {
+      setError('El código debe tener 3 dígitos (ej. 102)');
       return;
     }
 
@@ -248,8 +268,10 @@ function GestionAmbitos() {
                         ),
                       },
                       { Header: 'Item', accessor: 'item', disableSortBy: true, width: '10%', Cell: ({ row }) => row.index + 1 },
-                      { Header: 'Nombre Corto', accessor: 'nombre_corto', width: '25%' },
-                      { Header: 'Nombre Largo', accessor: 'nombre_largo', width: '40%' },
+                      { Header: 'Código', accessor: 'codigo', width: '10%' },
+                      { Header: 'Nombre Corto', accessor: 'nombre_corto', width: '20%' },
+                      { Header: 'Nombre Largo', accessor: 'nombre_largo', width: '25%' },
+                      { Header: 'Autorizador de viáticos', accessor: 'autorizador_nombre', width: '15%' },
                       {
                         Header: 'Acciones',
                         accessor: 'acciones',
@@ -258,6 +280,17 @@ function GestionAmbitos() {
                         // eslint-disable-next-line react/prop-types
                         Cell: ({ row }) => (
                           <MDBox display="flex" justifyContent="flex-end" gap={0.5}>
+                            <Tooltip title="Autorizadores de viáticos">
+                              <IconButton
+                                size="small"
+                                color="success"
+                                // eslint-disable-next-line react/prop-types
+                                onClick={() => setAutorizadorAmbito(row.original)}
+                                sx={{ backgroundColor: '#e8f5e9', '&:hover': { backgroundColor: '#c8e6c9' } }}
+                              >
+                                <VerifiedUserIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                             <Tooltip title="Editar">
                               <IconButton
                                 size="small"
@@ -329,6 +362,9 @@ function GestionAmbitos() {
                               nombre_corto: '',
                               nombre_largo: '',
                               dependencia_id: selectedAAA,
+                              codigo: '',
+                              direccion: '',
+                              telefono: '',
                             });
                             setEditingId(null);
                             setOpenDialog(true);
@@ -343,11 +379,12 @@ function GestionAmbitos() {
                           <DataTable
                             table={{
                               columns: [
-                                { Header: 'ID', accessor: 'id', width: '15%' },
+                                { Header: 'ID', accessor: 'id', width: '10%' },
+                                { Header: 'Código', accessor: 'codigo', width: '10%' },
                                 {
                                   Header: 'Nombre Corto',
                                   accessor: 'nombre_corto',
-                                  width: '30%',
+                                  width: '25%',
                                 },
                                 {
                                   Header: 'Nombre Largo',
@@ -449,6 +486,35 @@ function GestionAmbitos() {
               sx={{ mb: 2 }}
               placeholder="Ej: AAA UCAYALI o ALA PUCALLPA"
             />
+            <TextField
+              fullWidth
+              label="Código"
+              value={formData.codigo}
+              onChange={(e) => setFormData({ ...formData, codigo: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+              variant="outlined"
+              size="small"
+              sx={{ mb: 2 }}
+              placeholder="Ej: 102"
+              helperText="Prefijo del número de papeletas y vales (ej. 102-001)"
+            />
+            <TextField
+              fullWidth
+              label="Dirección"
+              value={formData.direccion}
+              onChange={(e) => setFormData({ ...formData, direccion: e.target.value })}
+              variant="outlined"
+              size="small"
+              sx={{ mb: 2 }}
+            />
+            <TextField
+              fullWidth
+              label="Teléfono"
+              value={formData.telefono}
+              onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+              variant="outlined"
+              size="small"
+              sx={{ mb: 2 }}
+            />
           </DialogContent>
           <DialogActions>
             <Button onClick={handleCloseDialog} disabled={loading}>
@@ -459,6 +525,12 @@ function GestionAmbitos() {
             </MDButton>
           </DialogActions>
         </Dialog>
+        <AutorizadoresAmbitoDialog
+          open={Boolean(autorizadorAmbito)}
+          ambito={autorizadorAmbito}
+          onClose={() => setAutorizadorAmbito(null)}
+          onCambio={cargarAmbitos}
+        />
       </MDBox>
       <Footer />
     </DashboardLayout>

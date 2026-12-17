@@ -22,6 +22,13 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // Cambia el ámbito de trabajo: el servidor emite un token nuevo con ese ámbito y se recarga la app.
+  const cambiarAmbito = async (ambitoId) => {
+    const respuesta = await apiService.cambiarAmbito(ambitoId);
+    localStorage.setItem('authToken', respuesta.token);
+    window.location.reload();
+  };
+
   const verificarUsuario = async () => {
     try {
       const response = await apiService.obtenerPerfil();
@@ -79,7 +86,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ usuario, loading, error, login, registrar, logout, debeCambiarPassword, setDebeCambiarPassword }}>
+    <AuthContext.Provider value={{ usuario, loading, error, login, registrar, logout, cambiarAmbito, debeCambiarPassword, setDebeCambiarPassword }}>
       {children}
     </AuthContext.Provider>
   );

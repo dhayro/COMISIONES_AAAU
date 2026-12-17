@@ -13,6 +13,7 @@ class User {
           u.rol, 
           u.ambito_id,
           a.nombre_corto as ambito_nombre,
+          (SELECT GROUP_CONCAT(ua.ambito_id ORDER BY ua.ambito_id) FROM user_ambitos ua WHERE ua.user_id = u.id) as ambitos_ids,
           u.cargo_id,
           c.nombre as cargo_nombre,
           u.activo 
@@ -39,6 +40,7 @@ class User {
           u.rol, 
           u.ambito_id,
           a.nombre_corto as ambito_nombre,
+          (SELECT GROUP_CONCAT(ua.ambito_id ORDER BY ua.ambito_id) FROM user_ambitos ua WHERE ua.user_id = u.id) as ambitos_ids,
           u.cargo_id,
           c.nombre as cargo_nombre,
           u.activo 
@@ -66,6 +68,7 @@ class User {
           u.rol, 
           u.ambito_id,
           a.nombre_corto as ambito_nombre,
+          (SELECT GROUP_CONCAT(ua.ambito_id ORDER BY ua.ambito_id) FROM user_ambitos ua WHERE ua.user_id = u.id) as ambitos_ids,
           u.cargo_id,
           c.nombre as cargo_nombre,
           u.activo 

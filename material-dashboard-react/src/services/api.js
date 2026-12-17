@@ -53,6 +53,26 @@ const apiService = {
     return this.request('/auth/perfil');
   },
 
+  async cambiarAmbito(ambitoId) {
+    return this.request('/auth/cambiar-ambito', { method: 'POST', body: JSON.stringify({ ambito_id: ambitoId }) });
+  },
+
+  async obtenerPersonalDeAmbito(ambitoId) {
+    return this.request(`/ambitos/${ambitoId}/personal`);
+  },
+
+  async obtenerAutorizadoresAmbito(ambitoId) {
+    return this.request(`/ambitos/${ambitoId}/autorizadores`);
+  },
+
+  async agregarAutorizadorAmbito(ambitoId, datos) {
+    return this.request(`/ambitos/${ambitoId}/autorizadores`, { method: 'POST', body: JSON.stringify(datos) });
+  },
+
+  async quitarAutorizadorAmbito(ambitoId, autorizadorId) {
+    return this.request(`/ambitos/${ambitoId}/autorizadores/${autorizadorId}`, { method: 'DELETE' });
+  },
+
   // ========== COMISIONES ==========
   async crearComision(datos) {
     return this.request('/comisiones', {
@@ -125,6 +145,49 @@ const apiService = {
   async obtenerReportePresupuestosPendientes(fechaInicio, fechaFin) {
     const url = `/reportes/presupuestos-pendientes?fechaInicio=${fechaInicio}&fechaFin=${fechaFin}`;
     return this.request(url);
+  },
+
+  // Reporte para el Portal de Transparencia (viáticos). query: "desde=...&hasta=...[&ambito_id=...]"
+  async obtenerReporteTransparenciaViaticos(query) {
+    return this.request(`/reportes/transparencia/viaticos?${query}`);
+  },
+
+  async marcarEnviadoTransparencia(formatoIds, enviado = true) {
+    return this.request('/reportes/transparencia/enviados', {
+      method: 'POST',
+      body: JSON.stringify({ formato_ids: formatoIds, enviado }),
+    });
+  },
+
+  async obtenerEmisionesViaticos(query) {
+    return this.request(`/reportes/emisiones-viaticos?${query}`);
+  },
+
+  async obtenerControlViaticos(query) {
+    return this.request(`/reportes/control-viaticos?${query}`);
+  },
+
+  async definirRepartoControl(rendicionId, reparto) {
+    return this.request(`/reportes/control-viaticos/rendicion/${rendicionId}/reparto`, {
+      method: 'PUT',
+      body: JSON.stringify({ reparto }),
+    });
+  },
+
+  async obtenerObservacionesControl(query) {
+    return this.request(`/reportes/control-viaticos/observaciones?${query}`);
+  },
+
+  async solicitarRepartoControl(rendicionId) {
+    return this.request(`/reportes/control-viaticos/rendicion/${rendicionId}/solicitar-reparto`, { method: 'POST' });
+  },
+
+  async obtenerRendicionesObservadas() {
+    return this.request('/alertas/mis-rendiciones-observadas');
+  },
+
+  async descargarReporteTransparenciaViaticos(query) {
+    return this.descargarArchivo(`/reportes/transparencia/viaticos-excel?${query}`);
   },
 
   // ========== ÁMBITOS ==========
@@ -746,8 +809,9 @@ const apiService = {
       telefono: datos.telefono || '',
       email: datos.email || '',
       contacto_nombre: datos.contacto_nombre || '',
+      es_grifo: Boolean(datos.es_grifo),
     };
-    
+
     return this.request('/proveedores/crear', {
       method: 'POST',
       body: JSON.stringify(datosTransformados),
@@ -764,8 +828,9 @@ const apiService = {
       telefono: datos.telefono || undefined,
       email: datos.email || undefined,
       contacto_nombre: datos.contacto_nombre || undefined,
+      es_grifo: datos.es_grifo === undefined ? undefined : Boolean(datos.es_grifo),
     };
-    
+
     // Remover campos undefined
     Object.keys(datosTransformados).forEach(key => 
       datosTransformados[key] === undefined && delete datosTransformados[key]
@@ -781,6 +846,111 @@ const apiService = {
     return this.request(`/proveedores/${id}`, {
       method: 'DELETE',
     });
+  },
+
+  // ========== VEHÍCULOS Y PAPELETAS DE SALIDA ==========
+  obtenerVehiculos() {
+    return this.request('/vehiculos');
+  },
+  crearVehiculo(datos) {
+    return this.request('/vehiculos', { method: 'POST', body: JSON.stringify(datos) });
+  },
+  actualizarVehiculo(id, datos) {
+    return this.request(`/vehiculos/${id}`, { method: 'PUT', body: JSON.stringify(datos) });
+  },
+  eliminarVehiculo(id) {
+    return this.request(`/vehiculos/${id}`, { method: 'DELETE' });
+  },
+  obtenerChoferesVehiculo(id) {
+    return this.request(`/vehiculos/${id}/choferes`);
+  },
+  quitarAsignacionVehiculo(id) {
+    return this.request(`/vehiculos/asignaciones/${id}`, { method: 'DELETE' });
+  },
+  obtenerAsignacionesVehiculo() {
+    return this.request('/vehiculos/asignaciones');
+  },
+  crearAsignacionVehiculo(datos) {
+    return this.request('/vehiculos/asignaciones', { method: 'POST', body: JSON.stringify(datos) });
+  },
+  cambiarEstadoAsignacionVehiculo(id, activo) {
+    return this.request(`/vehiculos/asignaciones/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ activo }) });
+  },
+  obtenerCombustibles() {
+    return this.request('/combustibles');
+  },
+  crearCombustible(datos) {
+    return this.request('/combustibles', { method: 'POST', body: JSON.stringify(datos) });
+  },
+  actualizarCombustible(id, datos) {
+    return this.request(`/combustibles/${id}`, { method: 'PUT', body: JSON.stringify(datos) });
+  },
+  eliminarCombustible(id) {
+    return this.request(`/combustibles/${id}`, { method: 'DELETE' });
+  },
+  obtenerCorrelativosPapeleta(anio) {
+    return this.request(`/papeletas/correlativos?anio=${anio}`);
+  },
+  establecerCorrelativoPapeleta(datos) {
+    return this.request('/papeletas/correlativos', { method: 'PUT', body: JSON.stringify(datos) });
+  },
+
+  obtenerPapeletas(anio) {
+    return this.request(`/papeletas?anio=${anio}`);
+  },
+  obtenerCatalogosPapeleta(anio, ambitoId) {
+    const extra = ambitoId ? `&ambito_id=${ambitoId}` : '';
+    return this.request(`/papeletas/catalogos?anio=${anio}${extra}`);
+  },
+  obtenerPapeleta(id) {
+    return this.request(`/papeletas/${id}`);
+  },
+  crearPapeleta(datos) {
+    return this.request('/papeletas', { method: 'POST', body: JSON.stringify(datos) });
+  },
+  actualizarPapeleta(id, datos) {
+    return this.request(`/papeletas/${id}`, { method: 'PUT', body: JSON.stringify(datos) });
+  },
+  anularPapeleta(id, motivo) {
+    return this.request(`/papeletas/${id}/anular`, { method: 'POST', body: JSON.stringify({ motivo }) });
+  },
+  registrarMovimientoPapeleta(id, datos) {
+    return this.request(`/papeletas/${id}/movimiento`, { method: 'POST', body: JSON.stringify(datos) });
+  },
+  obtenerKmContinuidadPapeleta(id) {
+    return this.request(`/papeletas/${id}/km-continuidad`);
+  },
+  obtenerRendicionPapeleta(id) {
+    return this.request(`/papeletas/${id}/rendicion`);
+  },
+  guardarRendicionPapeleta(id, dias) {
+    return this.request(`/papeletas/${id}/rendicion`, { method: 'PUT', body: JSON.stringify({ dias }) });
+  },
+  borrarDiaRendicionPapeleta(id, dia) {
+    return this.request(`/papeletas/${id}/rendicion`, { method: 'PUT', body: JSON.stringify({ borrar_dia: dia }) });
+  },
+  guardarValePapeleta(id, datos, esNuevo) {
+    return this.request(`/papeletas/${id}/vale`, { method: esNuevo ? 'POST' : 'PUT', body: JSON.stringify(datos) });
+  },
+  registrarConsumoVale(id, datos) {
+    return this.request(`/papeletas/${id}/vale/consumo`, { method: 'PUT', body: JSON.stringify(datos) });
+  },
+
+  // Descarga un archivo protegido (PDF o Excel) y devuelve su URL local.
+  async descargarArchivo(endpoint) {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` },
+    });
+    if (!response.ok) {
+      let mensaje = `Error ${response.status}`;
+      try {
+        mensaje = (await response.json()).error || mensaje;
+      } catch (e) {
+        // respuesta sin JSON
+      }
+      throw new Error(mensaje);
+    }
+    return URL.createObjectURL(await response.blob());
   },
 };
 

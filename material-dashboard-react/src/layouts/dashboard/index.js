@@ -17,32 +17,11 @@ Coded by www.creative-tim.com
 
 // Material Dashboard 2 React example components
 
-// Dashboards específicos por rol
-import DashboardAdmin from 'pages/Dashboard/DashboardAdmin';
-import DashboardUsuario from 'pages/Dashboard/DashboardUsuario';
-import DashboardJefe from 'pages/Dashboard/DashboardJefe';
-import DashboardVisitador from 'pages/Dashboard/DashboardVisitador';
-
-// Context
-import { useAuth } from 'context/AuthContext';
+// Panel de inicio: un solo componente que cambia su contenido según el rol
+import DashboardRol from 'pages/Dashboard/DashboardRol';
 
 function Dashboard() {
-  const { usuario } = useAuth();
-
-  // Renderiza el dashboard según el rol del usuario
-  if (usuario?.rol === 'admin') {
-    return <DashboardAdmin />;
-  }
-
-  if (usuario?.rol === 'jefe') {
-    return <DashboardJefe />;
-  }
-
-  if (usuario?.rol === 'administrativo') {
-    return <DashboardVisitador />;
-  }
-
-  return <DashboardUsuario />;
+  return <DashboardRol />;
 }
 
 export default Dashboard;

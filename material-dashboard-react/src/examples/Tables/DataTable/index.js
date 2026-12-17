@@ -60,7 +60,7 @@ function DataTable({
   const defaultValue = entriesPerPage.defaultValue ? entriesPerPage.defaultValue : 10;
   const entries = entriesPerPage.entries
     ? entriesPerPage.entries.map((el) => el.toString())
-    : ['5', '10', '15', '20', '25'];
+    : ['5', '10', '15', '20'];
   const columns = useMemo(() => table.columns, [table]);
   const data = useMemo(() => table.rows, [table]);
   const esMovil = useMediaQuery('(max-width:768px)');
@@ -97,27 +97,29 @@ function DataTable({
   // Set the entries per page value based on the select value
   const setEntriesPerPage = (value) => setPageSize(value);
 
-  // Render the paginations
-  const renderPagination = pageOptions.map((option) => (
-    <MDPagination
-      item
-      key={option}
-      onClick={() => gotoPage(Number(option))}
-      active={pageIndex === option}
-    >
-      {option + 1}
-    </MDPagination>
-  ));
+  // Botones de página: todos si son 7 o menos; si no, la primera, la última y las vecinas
+  // de la actual, con "…" en los saltos (1 … 6 7 8 … 15). Mismo aspecto en todas las tablas.
+  const totalPaginas = pageOptions.length;
+  const paginasVisibles = (() => {
+    if (totalPaginas <= 7) return pageOptions;
+    const indices = new Set([0, totalPaginas - 1, pageIndex - 1, pageIndex, pageIndex + 1]);
+    if (pageIndex <= 3) [1, 2, 3, 4].forEach((i) => indices.add(i));
+    if (pageIndex >= totalPaginas - 4) [5, 4, 3, 2].forEach((i) => indices.add(totalPaginas - i));
+    const ordenados = [...indices].filter((i) => i >= 0 && i < totalPaginas).sort((a, b) => a - b);
+    return ordenados.flatMap((i, pos) => (pos > 0 && i - ordenados[pos - 1] > 1 ? [`salto-${i}`, i] : [i]));
+  })();
 
-  // Handler for the input to set the pagination index
-  const handleInputPagination = ({ target: { value } }) =>
-    value > pageOptions.length || value < 0 ? gotoPage(0) : gotoPage(Number(value));
-
-  // Customized page options starting from 1
-  const customizedPageOptions = pageOptions.map((option) => option + 1);
-
-  // Setting value for the pagination input
-  const handleInputPaginationValue = ({ target: value }) => gotoPage(Number(value.value - 1));
+  const renderPagination = paginasVisibles.map((option) =>
+    typeof option === 'string' ? (
+      <MDBox key={option} px={0.5} sx={{ color: '#7b809a', userSelect: 'none' }}>
+        …
+      </MDBox>
+    ) : (
+      <MDPagination item key={option} onClick={() => gotoPage(option)} active={pageIndex === option}>
+        {option + 1}
+      </MDPagination>
+    )
+  );
 
   // Search input value state
   const [search, setSearch] = useState(globalFilter);
@@ -142,19 +144,9 @@ function DataTable({
     return sortedValue;
   };
 
-  // Setting the entries starting point
-  const entriesStart = pageIndex === 0 ? pageIndex + 1 : pageIndex * pageSize + 1;
-
-  // Setting the entries ending point
-  let entriesEnd;
-
-  if (pageIndex === 0) {
-    entriesEnd = pageSize;
-  } else if (pageIndex === pageOptions.length - 1) {
-    entriesEnd = rows.length;
-  } else {
-    entriesEnd = pageSize * (pageIndex + 1);
-  }
+  // Rango mostrado: "Mostrando 1 a 4 de 4" (nunca más que el total) y "0 a 0 de 0" sin registros.
+  const entriesStart = rows.length === 0 ? 0 : pageIndex * pageSize + 1;
+  const entriesEnd = Math.min((pageIndex + 1) * pageSize, rows.length);
 
   return (
     <TableContainer
@@ -313,17 +305,7 @@ function DataTable({
                 <Icon sx={{ fontWeight: 'bold' }}>chevron_left</Icon>
               </MDPagination>
             )}
-            {renderPagination.length > 6 ? (
-              <MDBox width="5rem" mx={1}>
-                <MDInput
-                  inputProps={{ type: 'number', min: 1, max: customizedPageOptions.length }}
-                  value={customizedPageOptions[pageIndex]}
-                  onChange={(handleInputPagination, handleInputPaginationValue)}
-                />
-              </MDBox>
-            ) : (
-              renderPagination
-            )}
+            {renderPagination}
             {canNextPage && (
               <MDPagination item onClick={() => nextPage()}>
                 <Icon sx={{ fontWeight: 'bold' }}>chevron_right</Icon>
@@ -338,7 +320,7 @@ function DataTable({
 
 // Setting default values for the props of DataTable
 DataTable.defaultProps = {
-  entriesPerPage: { defaultValue: 10, entries: [5, 10, 15, 20, 25] },
+  entriesPerPage: { defaultValue: 10, entries: [5, 10, 15, 20] },
   canSearch: false,
   showTotalEntries: true,
   pagination: { variant: 'gradient', color: 'info' },

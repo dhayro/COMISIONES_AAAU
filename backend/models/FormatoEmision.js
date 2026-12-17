@@ -41,6 +41,7 @@ class FormatoEmision {
     const {
       comision_id,
       usuario_id,
+      ambito_id,  // ámbito en que se emite el formato (migración 036)
       costo_viaje_id,
       meta_id,  // 🆕 META
       certificacion_id,  // 🆕 CERTIFICACIÓN
@@ -67,14 +68,14 @@ class FormatoEmision {
     try {
       const [result] = await conn.query(
         `INSERT INTO formato_emisiones (
-          comision_id, usuario_id, costo_viaje_id, meta_id, certificacion_id, fuente_financiamiento_id, numero_documento, 
+          comision_id, usuario_id, ambito_id, costo_viaje_id, meta_id, certificacion_id, fuente_financiamiento_id, numero_documento, 
           fecha_emision, lugar, ruta, modalidad_viaje, 
           fecha_salida, fecha_retorno, num_dias, 
           numero_siaf, numero_cut, codigo_cp, tipo_emision, 
           costo_xdia, monto_total, actividad_realizar, observacion, creado_por, estado_emision
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BORRADOR')`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BORRADOR')`,
         [
-          comision_id, usuario_id, costo_viaje_id || null, meta_id || null, certificacion_id || null, fuente_financiamiento_id || null, numero_documento,
+          comision_id, usuario_id, ambito_id || null, costo_viaje_id || null, meta_id || null, certificacion_id || null, fuente_financiamiento_id || null, numero_documento,
           fecha_emision, lugar, ruta, modalidad_viaje,
           fecha_salida, fecha_retorno, num_dias,
           numero_siaf || null, numero_cut || null, codigo_cp || null, tipo_emision || 'REEMBOLSO',
@@ -178,13 +179,14 @@ class FormatoEmision {
         query += ` AND fe.usuario_id = ?`;
         params.push(usuarioId);
         logger.info(`🔐 FILTRO: USUARIO (id=${usuarioId})`);
-      } else if (rol === 'administrativo' && userAmbitoId) {
-        // 🆕 ADMINISTRATIVO: Ver solo formatos de usuarios del mismo ámbito
-        query += ` AND u.ambito_id = ?`;
-        params.push(userAmbitoId);
-        logger.info(`🔐 FILTRO: ADMINISTRATIVO (ambito_id=${userAmbitoId})`);
       }
-      // JEFE y ADMIN: ven todos (sin filtro adicional)
+      // Admin ve todos los formatos. Los demás solo los del ámbito de trabajo activo, según la meta
+      // asignada (la de su CCP, o la del formato/comisión si no hay CCP)
+      if (userAmbitoId && rol !== 'admin') {
+        query += ` AND EXISTS (SELECT 1 FROM meta_ambitos ma WHERE ma.meta_id = COALESCE(cc.meta_id, fe.meta_id, c.meta_id) AND ma.ambito_id = ?)`;
+        params.push(userAmbitoId);
+        logger.info(`🔐 FILTRO: ámbito activo (ambito_id=${userAmbitoId})`);
+      }
 
       // Filtro por estado
       if (filtros.estado_emision) {

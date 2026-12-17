@@ -10,6 +10,10 @@ import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
 import Footer from 'examples/Footer';
 import apiService from 'services/api';
 import ComisionadosTable from './components/ComisionadosTable';
+import SelectBuscador from 'components/SelectBuscador';
+import { useAuth } from 'context/AuthContext';
+
+const MODALIDADES = ['TERRESTRE', 'AEREO', 'FLUVIAL', 'AEREO-TERRESTRE', 'AEREO-FLUVIAL', 'TERRESTRE-FLUVIAL', 'AEREO-TERRESTRE-FLUVIAL'];
 
 // 🌍 Función auxiliar para convertir UTC a zona horaria Perú
 // Retorna string en formato datetime-local (YYYY-MM-DDTHH:mm)
@@ -52,6 +56,9 @@ function NuevaComision() {
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [ambitos, setAmbitos] = useState([]);
+  const { usuario } = useAuth();
+  // Quien no es admin solo elige los ámbitos a los que pertenece
+  const ambitosPermitidos = usuario?.rol === 'admin' ? ambitos : ambitos.filter((a) => (usuario?.ambitos || []).some((x) => x.id === a.id));
   const [comisionados, setComisionados] = useState([]);
   const [error, setError] = useState(null);
 
@@ -73,6 +80,13 @@ function NuevaComision() {
       cargarComision(id);
     }
   }, [id]);
+
+  // Nueva comisión: por defecto, el ámbito de trabajo activo
+  useEffect(() => {
+    if (!id && usuario?.ambito_id) {
+      setFormData((prev) => (prev.ambito_id ? prev : { ...prev, ambito_id: usuario.ambito_id }));
+    }
+  }, [id, usuario?.ambito_id]);
 
   const cargarAmbitos = async () => {
     try {
@@ -184,26 +198,15 @@ function NuevaComision() {
                 <MDTypography variant="caption" fontWeight="bold" mb={1} display="block">
                   Ámbito *
                 </MDTypography>
-                <select
-                  name="ambito_id"
+                <SelectBuscador
                   value={formData.ambito_id}
-                  onChange={handleInputChange}
+                  onChange={(v) => handleInputChange({ target: { name: 'ambito_id', value: v } })}
+                  options={ambitosPermitidos.map((a) => ({ value: a.id, label: a.nombre }))}
+                  placeholder="Seleccionar ámbito"
                   required
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  <option value="">Seleccionar ámbito</option>
-                  {ambitos.map((ambito) => (
-                    <option key={ambito.id} value={ambito.id}>
-                      {ambito.nombre}
-                    </option>
-                  ))}
-                </select>
+                  fullWidth
+                  size="small"
+                />
               </Grid>
 
               <Grid item xs={12} sm={6}>
@@ -234,27 +237,16 @@ function NuevaComision() {
                 <MDTypography variant="caption" fontWeight="bold" mb={1} display="block">
                   Modalidad de Viaje *
                 </MDTypography>
-                <select
-                  name="modalidad_viaje"
+                <SelectBuscador
                   value={formData.modalidad_viaje}
-                  onChange={handleInputChange}
+                  onChange={(v) => handleInputChange({ target: { name: 'modalidad_viaje', value: v } })}
+                  options={MODALIDADES}
+                  placeholder="Seleccionar modalidad"
                   required
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  <option value="TERRESTRE">TERRESTRE</option>
-                  <option value="AEREO">AEREO</option>
-                  <option value="FLUVIAL">FLUVIAL</option>
-                  <option value="AEREO-TERRESTRE">AEREO-TERRESTRE</option>
-                  <option value="AEREO-FLUVIAL">AEREO-FLUVIAL</option>
-                  <option value="TERRESTRE-FLUVIAL">TERRESTRE-FLUVIAL</option>
-                  <option value="AEREO-TERRESTRE-FLUVIAL">AEREO-TERRESTRE-FLUVIAL</option>
-                </select>
+                  disableClearable
+                  fullWidth
+                  size="small"
+                />
               </Grid>
 
               <Grid item xs={12} sm={6}>

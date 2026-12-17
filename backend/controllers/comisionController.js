@@ -2,6 +2,7 @@ const logger = require('../shared/logger');
 const Comision = require('../models/Comision');
 const { respuestaError500 } = require('../shared/errores');
 const Ambito = require('../models/Ambito');
+const UserAmbito = require('../models/UserAmbito');
 const Clasificador = require('../models/Clasificador');
 const User = require('../models/User');
 
@@ -50,6 +51,10 @@ exports.crearComision = async (req, res) => {
       return res.status(404).json({
         error: 'Ámbito no encontrado'
       });
+    }
+    // Quien no es admin solo registra comisiones en un ámbito al que pertenece
+    if (req.user.rol !== 'admin' && !(await UserAmbito.pertenece(req.user.id, ambito_id))) {
+      return res.status(403).json({ error: 'No pertenece al ámbito seleccionado' });
     }
 
     const comisionId = await Comision.crear({
@@ -229,6 +234,11 @@ exports.actualizarComision = async (req, res) => {
     
     if (!comisionActual) {
       return res.status(404).json({ error: 'Comisión no encontrada' });
+    }
+    if (data.ambito_id && req.user.rol !== 'admin' && Number(data.ambito_id) !== Number(comisionActual.ambito_id)) {
+      if (!(await UserAmbito.pertenece(req.user.id, data.ambito_id))) {
+        return res.status(403).json({ error: 'No pertenece al ámbito seleccionado' });
+      }
     }
 
     // Si la comisión está RECHAZADA y se está editando, cambiarla a PENDIENTE_APROBACION
@@ -1107,6 +1117,11 @@ exports.obtenerComisionesParaEmisionFormatos = async (req, res) => {
     }
     // JEFE: Ver todas las comisiones aprobadas con presupuesto asignado (sin filtro adicional)
     // ADMIN: ve todas las comisiones
+    // Solo las comisiones del ámbito de trabajo activo (cada ámbito emite sus propios formatos)
+    if (userAmbitoId && rol !== 'admin') {
+      condiciones.push('EXISTS (SELECT 1 FROM meta_ambitos ma WHERE ma.meta_id = c.meta_id AND ma.ambito_id = ?)');
+      params.push(userAmbitoId);
+    }
 
     if (condiciones.length > 0) {
       query += ' WHERE ' + condiciones.join(' AND ');

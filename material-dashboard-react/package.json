@@ -37,7 +37,8 @@
   },
   "scripts": {
     "start": "cross-env NODE_OPTIONS='--no-warnings' react-scripts start",
-    "build": "react-scripts build",
+    "build": "node scripts/build-versionado.js",
+    "build:cra": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "lint": "eslint \"src/**/*.js\" --ignore-pattern \"*copy.js\"",

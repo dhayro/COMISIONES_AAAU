@@ -16,6 +16,10 @@ module.exports = (router) => {
    *         description: Lista de ámbitos
    */
   router.get('/ambitos', ambitoController.listar);
+  router.get('/ambitos/:id/personal', ambitoController.personal);
+  router.get('/ambitos/:id/autorizadores', ambitoController.listarAutorizadores);
+  router.post('/ambitos/:id/autorizadores', ambitoController.agregarAutorizador);
+  router.delete('/ambitos/:id/autorizadores/:autorizadorId', ambitoController.quitarAutorizador);
 
   /**
    * @swagger
