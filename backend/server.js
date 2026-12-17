@@ -29,7 +29,22 @@ const sunatRoutes = require('./routes/sunat');
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false }));
+// CSP en modo solo reporte: no bloquea nada; las violaciones se registran en la consola del navegador.
+// Esta cabecera protege las respuestas de la API. La página la sirve el frontend (proceso aparte).
+app.use(helmet({
+  contentSecurityPolicy: {
+    reportOnly: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:'],
+      fontSrc: ["'self'", 'data:'],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'self'"],
+    },
+  },
+}));
 
 // Middleware
 // Solo el frontend del sistema puede llamar a la API desde un navegador.
