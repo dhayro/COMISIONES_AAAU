@@ -5829,13 +5829,13 @@ function EmisionFormatos() {
     {
       Header: 'Acciones',
       accessor: 'acciones',
-      width: '12%',
+      width: '17%',
       // eslint-disable-next-line react/prop-types
       Cell: ({ row: { original } }) => {
         // 🆕 Mostrar botones diferente si ya existe formato
         if (original.tiene_formato) {
           return (
-            <MDBox sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', '& .anexo-numero': { fontSize: '1.25rem !important', fontWeight: 700, lineHeight: 1 } }}>
+            <MDBox sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', '& .anexo-numero': { fontSize: '1rem !important', fontWeight: 700, lineHeight: 1 } }}>
           <Tooltip title="Visualizar">
             <IconButton size="small" color="info" onClick={() => setFormatoVer(original)} sx={{ backgroundColor: '#e3f2fd', '&:hover': { backgroundColor: '#bbdefb' } }}>
               <InfoOutlinedIcon fontSize="small" />
