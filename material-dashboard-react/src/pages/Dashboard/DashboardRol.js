@@ -201,7 +201,7 @@ function DashboardRol() {
   const sobreTope = control ? control.filas.filter((f) => f.dias_exceden > 0) : [];
   const porValidarMes = control ? control.filas.reduce((suma, f) => suma + Number(f.por_validar || 0), 0) : 0;
 
-  const sinNada = !cargando && resumen.sinSiaf.length === 0 && resumen.vencidos.length === 0 && observadas.length === 0 && (esUsuario || porValidar === 0);
+  const sinNada = !cargando && resumen.sinSiaf.length === 0 && resumen.vencidos.length === 0 && observadas.length === 0;
 
   return (
     <DashboardLayout>
@@ -315,6 +315,14 @@ function DashboardRol() {
                   <MDTypography variant="h6" fontWeight="bold" mb={1}>Atender primero</MDTypography>
                   {sinNada && (
                     <MDTypography variant="button" color="text">No tienes pendientes urgentes.</MDTypography>
+                  )}
+                  {!esUsuario && !cargando && porValidar > 0 && (
+                    <MDTypography variant="button" color="text" display="block" mt={sinNada ? 1 : 0}>
+                      Quedan {porValidar} comprobante(s) por validar.{' '}
+                      <MDTypography component="span" variant="button" color="info" fontWeight="medium" sx={{ cursor: 'pointer' }} onClick={() => navigate(RUTA_VALIDAR)}>
+                        Ir a validar
+                      </MDTypography>
+                    </MDTypography>
                   )}
                   {observadas.slice(0, 6).map((o) => (
                     <MDBox
