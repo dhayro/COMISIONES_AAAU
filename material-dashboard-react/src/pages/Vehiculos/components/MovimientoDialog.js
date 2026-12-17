@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Button,
   Chip,
   Dialog,
   DialogActions,
@@ -21,6 +20,8 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 import { errorAlerta } from './comunes';
@@ -48,6 +49,7 @@ const erroresBloque = (v, kmMinimo) => {
 // Salida y retorno real del vehículo en un solo formulario: se puede llenar solo la salida
 // o ambas a la vez, y se guarda con un único botón. Lo ya registrado queda bloqueado.
 function MovimientoDialog({ abierto, papeleta, onCerrar, onGuardado, onActualizado }) {
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   const [salida, setSalida] = useState(VACIO);
   const [retorno, setRetorno] = useState(VACIO);
   const [intento, setIntento] = useState(false);
@@ -267,7 +269,7 @@ function MovimientoDialog({ abierto, papeleta, onCerrar, onGuardado, onActualiza
   const mostrarCorregir = puedeCorregir && !corrigiendo && salidaRegistrada;
 
   return (
-    <Dialog open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="sm" fullWidth>
+    <Dialog fullScreen={pantallaPequena} open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="sm" fullWidth>
       <DialogTitle>Reportar salida y retorno del vehículo · {papeleta.numero}</DialogTitle>
       <DialogContent>
         <MDTypography variant="button" color="text">
@@ -339,15 +341,15 @@ function MovimientoDialog({ abierto, papeleta, onCerrar, onGuardado, onActualiza
           </MDButton>
         )}
         {corrigiendo && (
-          <Button onClick={cancelarCorreccion} sx={{ mr: 'auto' }}>
+          <AppButton variante="fantasma" onClick={cancelarCorreccion} sx={{ mr: 'auto' }}>
             Cancelar corrección
-          </Button>
+          </AppButton>
         )}
-        <Button onClick={onCerrar}>Cerrar</Button>
+        <AppButton variante="fantasma" onClick={onCerrar}>Cerrar</AppButton>
         {(salidaEditable || retornoEditable) && (
-          <MDButton variant="gradient" color="info" onClick={guardar} disabled={guardando || (!enviaSalida && !enviaRetorno)}>
+          <AppButton variante="primario" onClick={guardar} disabled={guardando || (!enviaSalida && !enviaRetorno)}>
             {guardando ? 'Guardando…' : textoBoton()}
-          </MDButton>
+          </AppButton>
         )}
       </DialogActions>
     </Dialog>

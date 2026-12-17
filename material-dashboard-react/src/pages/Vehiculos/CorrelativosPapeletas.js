@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Button,
   Card,
   Chip,
   CircularProgress,
@@ -14,7 +13,8 @@ import {
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -105,6 +105,7 @@ function CorrelativosPapeletas() {
     ),
   }));
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -155,7 +156,7 @@ function CorrelativosPapeletas() {
         </Card>
       </MDBox>
 
-      <Dialog open={Boolean(editando)} onClose={(e, motivo) => motivo !== 'backdropClick' && setEditando(null)} maxWidth="xs" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={Boolean(editando)} onClose={(e, motivo) => motivo !== 'backdropClick' && setEditando(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Próximo número</DialogTitle>
         {editando && (
           <DialogContent>
@@ -182,10 +183,10 @@ function CorrelativosPapeletas() {
           </DialogContent>
         )}
         <DialogActions>
-          <Button onClick={() => setEditando(null)}>Cancelar</Button>
-          <MDButton variant="gradient" color="success" onClick={guardar} disabled={!valido}>
+          <AppButton variante="fantasma" onClick={() => setEditando(null)}>Cancelar</AppButton>
+          <AppButton variante="primario" onClick={guardar} disabled={!valido}>
             Guardar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
       <Footer />

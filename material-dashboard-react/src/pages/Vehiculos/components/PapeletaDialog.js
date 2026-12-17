@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   Autocomplete,
-  Button,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -11,7 +10,8 @@ import {
   Grid,
   TextField,
 } from '@mui/material';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 import { aApiFechaHora, aInputFechaHora, errorAlerta, hoyISO, mayus } from './comunes';
@@ -156,8 +156,9 @@ function PapeletaDialog({ abierto, papeleta, anio, onCerrar, onGuardado }) {
     (c) => c.id !== datos.comisionado_id && norm(c.nombre) !== norm(asignacion?.chofer_nombre)
   );
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="md" fullWidth>
+    <Dialog fullScreen={pantallaPequena} open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="md" fullWidth>
       <DialogTitle>{esEdicion ? `Modificar papeleta ${papeleta.numero}` : 'Nueva papeleta de salida'}</DialogTitle>
       <DialogContent>
         {!catalogos ? (
@@ -348,12 +349,12 @@ function PapeletaDialog({ abierto, papeleta, anio, onCerrar, onGuardado }) {
               : `Falta completar: ${faltantes.join(', ')}`}
           </MDTypography>
         )}
-        <Button onClick={onCerrar} disabled={guardando}>
+        <AppButton variante="fantasma" onClick={onCerrar} disabled={guardando}>
           Regresar
-        </Button>
-        <MDButton variant="gradient" color="success" onClick={guardar} disabled={guardando || !catalogos}>
+        </AppButton>
+        <AppButton variante="primario" onClick={guardar} disabled={guardando || !catalogos}>
           {esEdicion ? 'Actualizar' : 'Grabar'}
-        </MDButton>
+        </AppButton>
       </DialogActions>
     </Dialog>
   );

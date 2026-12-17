@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   Autocomplete,
-  Button,
   Chip,
   CircularProgress,
   Dialog,
@@ -22,7 +21,8 @@ import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import OpacityIcon from '@mui/icons-material/Opacity';
 import SearchIcon from '@mui/icons-material/Search';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 import { dmy, errorAlerta, mayus } from './comunes';
@@ -172,8 +172,9 @@ function ValeDialog({ abierto, papeletaId, onCerrar, onGuardado }) {
         .filter((c, i, a) => a.findIndex((x) => x.id === c.id) === i)
         .slice(0, 6);
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="md" fullWidth>
+    <Dialog fullScreen={pantallaPequena} open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="md" fullWidth>
       <DialogTitle>{papeleta?.vale ? `Modificar vale ${papeleta.vale.numero}` : 'Registrar vale de combustible'}</DialogTitle>
       <DialogContent>
         {!papeleta || !catalogos ? (
@@ -463,12 +464,12 @@ function ValeDialog({ abierto, papeletaId, onCerrar, onGuardado }) {
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCerrar} disabled={guardando}>
+        <AppButton variante="fantasma" onClick={onCerrar} disabled={guardando}>
           Regresar
-        </Button>
-        <MDButton variant="gradient" color="success" onClick={guardar} disabled={guardando || !papeleta}>
+        </AppButton>
+        <AppButton variante="primario" onClick={guardar} disabled={guardando || !papeleta}>
           {papeleta?.vale ? 'Actualizar' : 'Grabar'}
-        </MDButton>
+        </AppButton>
       </DialogActions>
     </Dialog>
   );

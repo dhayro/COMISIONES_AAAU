@@ -24,6 +24,8 @@ import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import OpacityIcon from '@mui/icons-material/Opacity';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -214,6 +216,7 @@ function GestionVehiculos() {
   const opcionesCombustible = form ? conPropio(combustibles, form.combustible_id, form.combustible_nombre) : [];
   const combustible = opcionesCombustible.find((c) => c.id === form?.combustible_id) || null;
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -262,7 +265,7 @@ function GestionVehiculos() {
         </Card>
       </MDBox>
 
-      <Dialog open={Boolean(form)} onClose={(e, motivo) => motivo !== 'backdropClick' && setForm(null)} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={Boolean(form)} onClose={(e, motivo) => motivo !== 'backdropClick' && setForm(null)} maxWidth="sm" fullWidth>
         <DialogTitle>{form?.id ? `Editar vehículo ${form.placa}` : 'Nuevo vehículo'}</DialogTitle>
         <DialogContent>
           {form && (
@@ -388,10 +391,10 @@ function GestionVehiculos() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>Cancelar</Button>
-          <MDButton variant="gradient" color="success" onClick={guardar}>
+          <AppButton variante="fantasma" onClick={() => setForm(null)}>Cancelar</AppButton>
+          <AppButton variante="primario" onClick={guardar}>
             Guardar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 

@@ -4,7 +4,6 @@ import Swal from 'sweetalert2';
 import {
   Autocomplete,
   Avatar,
-  Button,
   Chip,
   CircularProgress,
   Dialog,
@@ -20,6 +19,8 @@ import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 import { dmy, errorAlerta, hoyISO, toast } from './comunes';
@@ -35,6 +36,7 @@ const iniciales = (nombre = '') =>
 // Choferes de un vehículo: se agregan eligiendo el usuario y se quitan con un clic.
 // Quitar borra la asignación si nunca se usó; si ya tiene papeletas, la da de baja (las papeletas la conservan).
 function ChoferesVehiculoDialog({ vehiculo, usuarios, onCerrar, onCambio }) {
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   const [choferes, setChoferes] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [nuevo, setNuevo] = useState(null);
@@ -107,7 +109,7 @@ function ChoferesVehiculoDialog({ vehiculo, usuarios, onCerrar, onCambio }) {
   };
 
   return (
-    <Dialog open onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="sm" fullWidth>
+    <Dialog fullScreen={pantallaPequena} open onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ pb: 1 }}>
         <MDBox display="flex" alignItems="center" gap={1.5}>
           <MDBox
@@ -232,7 +234,7 @@ function ChoferesVehiculoDialog({ vehiculo, usuarios, onCerrar, onCambio }) {
           ))}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCerrar}>Cerrar</Button>
+        <AppButton variante="fantasma" onClick={onCerrar}>Cerrar</AppButton>
       </DialogActions>
     </Dialog>
   );

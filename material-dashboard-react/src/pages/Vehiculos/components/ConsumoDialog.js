@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Button,
   Chip,
   CircularProgress,
   Dialog,
@@ -16,7 +15,8 @@ import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import OpacityIcon from '@mui/icons-material/Opacity';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 import { dmy, errorAlerta, mayus } from './comunes';
@@ -104,8 +104,9 @@ function ConsumoDialog({ abierto, papeletaId, onCerrar, onGuardado }) {
 
   const vale = papeleta?.vale;
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="md" fullWidth>
+    <Dialog fullScreen={pantallaPequena} open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="md" fullWidth>
       <DialogTitle sx={{ pb: 1 }}>
         <MDBox display="flex" alignItems="center" gap={1.5}>
           <MDBox display="flex" alignItems="center" justifyContent="center" width={42} height={42} borderRadius="lg" sx={{ bgcolor: '#f3e5f5', color: '#8e24aa' }}>
@@ -251,12 +252,12 @@ function ConsumoDialog({ abierto, papeletaId, onCerrar, onGuardado }) {
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCerrar} disabled={guardando}>
+        <AppButton variante="fantasma" onClick={onCerrar} disabled={guardando}>
           Regresar
-        </Button>
-        <MDButton variant="gradient" color="success" onClick={guardar} disabled={guardando || !vale}>
+        </AppButton>
+        <AppButton variante="primario" onClick={guardar} disabled={guardando || !vale}>
           Guardar vale de crédito
-        </MDButton>
+        </AppButton>
       </DialogActions>
     </Dialog>
   );

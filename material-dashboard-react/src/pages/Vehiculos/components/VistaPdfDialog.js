@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Box, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 
@@ -35,8 +36,9 @@ function VistaPdfDialog({ open, titulo, endpoint, onClose }) {
     };
   }, [open, endpoint]);
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog
+    <Dialog fullScreen={pantallaPequena}
       open={open}
       onClose={(e, motivo) => motivo !== 'backdropClick' && onClose()}
       maxWidth="lg"
@@ -72,13 +74,13 @@ function VistaPdfDialog({ open, titulo, endpoint, onClose }) {
       <DialogActions>
         {/* En algunos celulares la vista previa no se muestra dentro de la ventana */}
         {url && !cargando && (
-          <MDButton onClick={() => window.open(url, '_blank')} variant="outlined" color="info">
+          <AppButton variante="secundario" onClick={() => window.open(url, '_blank')}>
             Abrir PDF
-          </MDButton>
+          </AppButton>
         )}
-        <MDButton onClick={onClose} variant="text" color="dark">
+        <AppButton variante="fantasma"  onClick={onClose}>
           Cerrar
-        </MDButton>
+        </AppButton>
       </DialogActions>
     </Dialog>
   );

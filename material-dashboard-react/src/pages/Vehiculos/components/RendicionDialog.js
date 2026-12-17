@@ -21,7 +21,8 @@ import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import LockIcon from '@mui/icons-material/Lock';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
 import Swal from 'sweetalert2';
@@ -511,8 +512,9 @@ function RendicionDialog({ abierto, papeletaId, onCerrar, onGuardado, onActualiz
     );
   };
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="lg" fullWidth>
+    <Dialog fullScreen={pantallaPequena} open={abierto} onClose={(e, motivo) => motivo !== 'backdropClick' && onCerrar()} maxWidth="lg" fullWidth>
       <DialogTitle>Rendición por día {info ? `· Papeleta ${info.numero}` : ''}</DialogTitle>
       <DialogContent>
         {!info ? (
@@ -551,13 +553,13 @@ function RendicionDialog({ abierto, papeletaId, onCerrar, onGuardado, onActualiz
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCerrar} disabled={guardando}>
+        <AppButton variante="fantasma" onClick={onCerrar} disabled={guardando}>
           Regresar
-        </Button>
+        </AppButton>
         {editable && (
-          <MDButton variant="gradient" color="success" onClick={guardar} disabled={guardando || !info}>
+          <AppButton variante="primario" onClick={guardar} disabled={guardando || !info}>
             {guardando ? 'Guardando…' : 'Guardar'}
-          </MDButton>
+          </AppButton>
         )}
       </DialogActions>
     </Dialog>

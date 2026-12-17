@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Autocomplete,
-  Button,
   Card,
   Chip,
   CircularProgress,
@@ -22,6 +21,8 @@ import OpacityIcon from '@mui/icons-material/Opacity';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -128,6 +129,7 @@ function GestionCombustibles() {
     ),
   }));
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -176,7 +178,7 @@ function GestionCombustibles() {
         </Card>
       </MDBox>
 
-      <Dialog open={Boolean(form)} onClose={(e, motivo) => motivo !== 'backdropClick' && setForm(null)} maxWidth="xs" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={Boolean(form)} onClose={(e, motivo) => motivo !== 'backdropClick' && setForm(null)} maxWidth="xs" fullWidth>
         <DialogTitle>{form?.id ? 'Editar producto' : 'Nuevo producto'}</DialogTitle>
         <DialogContent>
           {form && (
@@ -226,10 +228,10 @@ function GestionCombustibles() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>Cancelar</Button>
-          <MDButton variant="gradient" color="success" onClick={guardar}>
+          <AppButton variante="fantasma" onClick={() => setForm(null)}>Cancelar</AppButton>
+          <AppButton variante="primario" onClick={guardar}>
             Guardar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
       <Footer />
