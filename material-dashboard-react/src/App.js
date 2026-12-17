@@ -168,7 +168,7 @@ function AppContent() {
 
   const configsButton = (
     <MDBox
-      display="flex"
+      display={{ xs: 'none', md: 'flex' }}
       justifyContent="center"
       alignItems="center"
       width="3.25rem"
