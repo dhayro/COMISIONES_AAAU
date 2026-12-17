@@ -6895,7 +6895,7 @@ function EmisionFormatos() {
       {/* 🆕 Dialog para Rendición de Formatos */}
       <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: pantallaPequenaRendicion ? { m: 0, width: '100%', maxWidth: '100%', height: '100%', maxHeight: '100%', borderRadius: 0 } : { width: '1300px', maxWidth: '95vw' } }} fullWidth fullScreen={pantallaPequenaRendicion}>
         <DialogTitle>Rendir Formato de Comisión</DialogTitle>
-        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
+        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, flex: pantallaPequenaRendicion ? '1 1 auto' : undefined, maxHeight: pantallaPequenaRendicion ? 'none' : '600px', overflow: 'auto' }}>
           {formatoSeleccionadoParaRendir && (
             <>
               {/* Información del Formato */}
