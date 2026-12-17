@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import AppButton from 'components/AppButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Card,
@@ -6014,6 +6016,7 @@ function EmisionFormatos() {
     },
   ];
 
+  const pantallaPequenaRendicion = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -6890,7 +6893,7 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Dialog para Rendición de Formatos */}
-      <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: { width: '1300px', maxWidth: '95vw' } }} fullWidth>
+      <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: pantallaPequenaRendicion ? { m: 0, width: '100%', maxWidth: '100%', height: '100%', maxHeight: '100%', borderRadius: 0 } : { width: '1300px', maxWidth: '95vw' } }} fullWidth fullScreen={pantallaPequenaRendicion}>
         <DialogTitle>Rendir Formato de Comisión</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
           {formatoSeleccionadoParaRendir && (
@@ -7620,20 +7623,18 @@ function EmisionFormatos() {
 
                             {/* Botón Enviar Rendición */}
                             <MDBox sx={{ mt: 2, display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                              <MDButton
-                                variant="gradient"
-                                color="success"
+                              <AppButton
+                                variante="primario"
                                 onClick={() => handleEnviarRendicion(formatoSeleccionadoParaRendir)}
                               >
-                                Enviar Rendición
-                              </MDButton>
-                              <MDButton
-                                variant="text"
-                                color="dark"
+                                Enviar rendición
+                              </AppButton>
+                              <AppButton
+                                variante="fantasma"
                                 onClick={handleCerrarModalRendicion}
                               >
                                 Cancelar
-                              </MDButton>
+                              </AppButton>
                             </MDBox>
                           </>
                         );
@@ -7644,9 +7645,9 @@ function EmisionFormatos() {
           )}
         </DialogContent>
         <DialogActions>
-          <MDButton onClick={handleCerrarModalRendicion} variant="text" color="dark">
+          <AppButton variante="fantasma" onClick={handleCerrarModalRendicion}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
