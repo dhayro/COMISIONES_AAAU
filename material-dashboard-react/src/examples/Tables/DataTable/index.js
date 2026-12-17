@@ -55,7 +55,7 @@ function DataTable({
   noEndBorder,
   renderDetalle,
   detalleAbiertoIds = [],
-  vistaMovil = false,
+  vistaMovil = true,
 }) {
   const defaultValue = entriesPerPage.defaultValue ? entriesPerPage.defaultValue : 10;
   const entries = entriesPerPage.entries
