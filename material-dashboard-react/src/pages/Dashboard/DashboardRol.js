@@ -56,6 +56,8 @@ const ACCESOS_POR_ROL = {
   usuario: ['comisiones', 'emision', 'validar', 'papeletas', 'calendario'],
 };
 
+const FILA_SX = { cursor: 'pointer', borderRadius: 1, '&:hover': { backgroundColor: 'grey.100' } };
+
 const fechaIso = (fecha) => fecha.toLocaleDateString('en-CA');
 const fechaDMY = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '');
 
@@ -64,7 +66,7 @@ function TarjetaCifra({ titulo, valor, detalle, icono, color, onClick }) {
     <Card
       onClick={onClick}
       sx={{
-        p: 2.5,
+        p: { xs: 1.5, md: 2.5 },
         height: '100%',
         cursor: onClick ? 'pointer' : 'default',
         borderLeft: `4px solid`,
@@ -76,10 +78,10 @@ function TarjetaCifra({ titulo, valor, detalle, icono, color, onClick }) {
       <MDBox display="flex" justifyContent="space-between" alignItems="flex-start">
         <MDBox>
           <MDTypography variant="button" color="text" fontWeight="medium">{titulo}</MDTypography>
-          <MDTypography variant="h3" fontWeight="bold" color={color}>{valor}</MDTypography>
+          <MDTypography variant="h3" fontWeight="bold" color={color} sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' } }}>{valor}</MDTypography>
           <MDTypography variant="caption" color="text">{detalle}</MDTypography>
         </MDBox>
-        <Icon sx={{ fontSize: 36, color: `${color}.main`, opacity: 0.6 }}>{icono}</Icon>
+        <Icon sx={{ fontSize: { xs: 26, md: 36 }, color: `${color}.main`, opacity: 0.6 }}>{icono}</Icon>
       </MDBox>
     </Card>
   );
@@ -90,19 +92,21 @@ function FilaPendiente({ formato, etiqueta, color, onClick }) {
     <MDBox
       onClick={onClick}
       display="flex"
+      flexDirection={{ xs: 'column', sm: 'row' }}
       justifyContent="space-between"
-      alignItems="center"
+      alignItems={{ xs: 'flex-start', sm: 'center' }}
+      gap={1}
       py={1}
       px={1.5}
-      sx={{ cursor: 'pointer', borderRadius: 1, '&:hover': { backgroundColor: 'grey.100' } }}
+      sx={FILA_SX}
     >
-      <MDBox>
+      <MDBox sx={{ flex: 1, minWidth: 0 }}>
         <MDTypography variant="button" fontWeight="medium">{formato.numero_documento || `Formato ${formato.id}`}</MDTypography>
         <MDTypography variant="caption" color="text" display="block">
           {formato.usuario_nombre || '—'} · retorno {fechaDMY(formato.fecha_retorno)}
         </MDTypography>
       </MDBox>
-      <Chip size="small" color={color} label={etiqueta} />
+      <Chip size="small" color={color} label={etiqueta} sx={{ maxWidth: '100%' }} />
     </MDBox>
   );
 }
@@ -256,10 +260,10 @@ function DashboardRol() {
                   </MDButton>
                 </MDBox>
                 <Grid container spacing={2} mb={sobreTope.length ? 2 : 0}>
-                  <Grid item xs={6} md={3}>
+                  <Grid item xs={12} sm={6} md={3}>
                     <TarjetaCifra titulo="Formatos" valor={control.total_formatos} detalle={`S/ ${soles(control.total_monto)} en viáticos`} icono="description" color="info" onClick={() => navigate(RUTA_CONTROL)} />
                   </Grid>
-                  <Grid item xs={6} md={3}>
+                  <Grid item xs={12} sm={6} md={3}>
                     <TarjetaCifra
                       titulo="Con días sobre el tope"
                       valor={control.formatos_que_exceden}
@@ -269,10 +273,10 @@ function DashboardRol() {
                       onClick={() => navigate(RUTA_CONTROL)}
                     />
                   </Grid>
-                  <Grid item xs={6} md={3}>
+                  <Grid item xs={12} sm={6} md={3}>
                     <TarjetaCifra titulo="Por validar" valor={`S/ ${soles(porValidarMes)}`} detalle="Sin DJ ni otros documentos" icono="fact_check" color="warning" onClick={() => navigate(RUTA_CONTROL)} />
                   </Grid>
-                  <Grid item xs={6} md={3}>
+                  <Grid item xs={12} sm={6} md={3}>
                     <TarjetaCifra
                       titulo="Observaciones pendientes"
                       valor={control.pendientesObs}
@@ -317,13 +321,15 @@ function DashboardRol() {
                       key={`o-${o.id}`}
                       onClick={() => navigate(`/gestion/emision-formatos?rendir=${o.formato_id}&comprobante=${o.id}`)}
                       display="flex"
+                      flexDirection={{ xs: 'column', sm: 'row' }}
                       justifyContent="space-between"
-                      alignItems="center"
+                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      gap={1}
                       py={1}
                       px={1.5}
-                      sx={{ cursor: 'pointer', borderRadius: 1, '&:hover': { backgroundColor: 'grey.100' } }}
+                      sx={FILA_SX}
                     >
-                      <MDBox>
+                      <MDBox sx={{ flex: 1, minWidth: 0 }}>
                         <MDTypography variant="button" fontWeight="medium">
                           {o.numero_comprobante} · S/ {Number(o.monto || 0).toFixed(2)}
                         </MDTypography>
@@ -365,7 +371,7 @@ function DashboardRol() {
                   <MDTypography variant="h6" fontWeight="bold" mb={1.5}>Accesos rápidos</MDTypography>
                   <Grid container spacing={1.5}>
                     {accesos.map((a) => (
-                      <Grid item xs={6} key={a.ruta}>
+                      <Grid item xs={12} sm={6} key={a.ruta}>
                         <MDButton
                           fullWidth
                           variant="outlined"
