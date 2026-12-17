@@ -31,6 +31,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import DeleteIcon from '@mui/icons-material/Delete';
+import SaveIcon from '@mui/icons-material/Save';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
@@ -1211,9 +1212,9 @@ function EmisionFormatos() {
     setOpenCrearFormato(false);
     setComisionSeleccionadaParaFormato(null);
     setDetallesEditables([]);
-    setClasificadorSeleccionado(null);  // 🔄 Limpiar clasificador seleccionado
-    setDetallesCertificacionSeleccionada(null);  // 🔄 Limpiar detalles
-    setCambiosPendientesMonto({});  // 🔄 Limpiar cambios pendientes
+    setClasificadorSeleccionado(null);  // Limpiar clasificador seleccionado
+    setDetallesCertificacionSeleccionada(null);  // Limpiar detalles
+    setCambiosPendientesMonto({});  // Limpiar cambios pendientes
     setFormValues({
       comision_id: '',
       usuario_id: '',
@@ -1609,7 +1610,7 @@ function EmisionFormatos() {
     if (montoComprobante > disponibleRestante) {
       Swal.fire({
         icon: 'error',
-        title: '❌ Fondos insuficientes',
+        title: 'Fondos insuficientes',
         text: `Solo dispones de S/. ${disponibleRestante.toFixed(2)} pero intentas agregar S/. ${montoComprobante.toFixed(2)}`,
         toast: true,
         position: 'top-end',
@@ -1745,7 +1746,7 @@ function EmisionFormatos() {
 
     Swal.fire({
       icon: 'success',
-      title: '✅ Comprobante agregado',
+      title: 'Comprobante agregado',
       text: `Comprobante de S/. ${montoComprobante.toFixed(2)} agregado a la lista`,
       toast: true,
       position: 'top-end',
@@ -2042,7 +2043,7 @@ function EmisionFormatos() {
 
       Swal.fire({
         icon: 'success',
-        title: '✅ Comprobante actualizado',
+        title: 'Comprobante actualizado',
         text: `Monto: S/. ${monto.toFixed(2)}`,
         toast: true,
         position: 'top-end',
@@ -2088,13 +2089,13 @@ function EmisionFormatos() {
       console.log('🔍 Formato recibido:', formato);
       
       if (!formato) {
-        throw new Error('❌ No hay formato seleccionado. Por favor abre el modal nuevamente desde la tabla.');
+        throw new Error('No hay formato seleccionado. Por favor abre el modal nuevamente desde la tabla.');
       }
 
       const formatoId = formato.formato_existente?.id || formato.id;
       
       if (!formatoId) {
-        throw new Error('❌ El formato no tiene ID. Estructura: ' + JSON.stringify(formato));
+        throw new Error('El formato no tiene ID. Estructura: ' + JSON.stringify(formato));
       }
 
       // 🆕 Separar comprobantes nuevos de comprobantes existentes (que tienen ID numérico)
@@ -2184,7 +2185,7 @@ function EmisionFormatos() {
 
       Swal.fire({
         icon: 'success',
-        title: datosRendicionFinal.modo === 'actualizar' ? '✅ Rendición actualizada' : '✅ Rendición enviada',
+        title: datosRendicionFinal.modo === 'actualizar' ? 'Rendición actualizada' : 'Rendición enviada',
         html: `
           <p>Se han registrado <strong>${responseData.rendicion.comprobantes_guardados || todosLosComprobantes.length}</strong> comprobante(s)</p>
           <p>Total: <strong>S/. ${responseData.rendicion.total_monto?.toFixed(2) || todosLosComprobantes.reduce((sum, c) => sum + c.monto, 0).toFixed(2)}</strong></p>
@@ -2614,7 +2615,7 @@ function EmisionFormatos() {
             if (formatoActivo) {
               Swal.fire({
                 icon: 'warning',
-                title: '⚠️ Formato ya existe',
+                title: 'Formato ya existe',
                 html: `<div style="text-align: left;">
                   <p><strong>Ya existe un formato de emisión para esta comisión:</strong></p>
                   <p>📄 <strong>Número:</strong> ${formatoActivo.numero_documento}</p>
@@ -2666,7 +2667,7 @@ function EmisionFormatos() {
           // Validar contra la diferencia (no el monto total) si es edición
           if (diferencia > montoDisponible) {
             errorSaldo = true;
-            mensajeError = `❌ Saldo insuficiente en "${detalle.clasificador_nombre}"\n\nDisponible: S/. ${montoDisponible.toFixed(2)}\nIntentando usar adicional: S/. ${diferencia.toFixed(2)}\n\nDificit: S/. ${(diferencia - montoDisponible).toFixed(2)}`;
+            mensajeError = `Saldo insuficiente en "${detalle.clasificador_nombre}"\n\nDisponible: S/. ${montoDisponible.toFixed(2)}\nIntentando usar adicional: S/. ${diferencia.toFixed(2)}\n\nDificit: S/. ${(diferencia - montoDisponible).toFixed(2)}`;
             break;
           }
         }
@@ -2674,7 +2675,7 @@ function EmisionFormatos() {
         if (errorSaldo) {
           Swal.fire({
             icon: 'error',
-            title: '⚠️ Saldo insuficiente',
+            title: 'Saldo insuficiente',
             html: mensajeError.replace(/\n/g, '<br>'),
             confirmButtonColor: '#d32f2f'
           });
@@ -2714,7 +2715,7 @@ function EmisionFormatos() {
         certificacion_id: formValues.certificacion_id ? parseInt(formValues.certificacion_id) : null,  // 🆕 CERTIFICACIÓN
         fuente_financiamiento_id: formValues.fuente_financiamiento_id ? parseInt(formValues.fuente_financiamiento_id) : null,  // 🆕 FUENTE DE FINANCIAMIENTO
         numero_documento: esModificacion ? undefined : numeroDocumento,
-        fecha_emision: esModificacion ? undefined : obtenerFechaEmisionPerú(),  // ✅ AHORA: Usa zona horaria de Perú
+        fecha_emision: esModificacion ? undefined : obtenerFechaEmisionPerú(),  // AHORA: Usa zona horaria de Perú
         lugar: formValues.lugar,
         ruta: formValues.ruta,
         modalidad_viaje: formValues.modalidad_viaje,
@@ -6323,7 +6324,7 @@ function EmisionFormatos() {
 
             {/* 🆕 FUENTE DE FINANCIAMIENTO */}
             <Autocomplete
-              disabled={!!formValues.certificacion_id}  // 🔒 Bloqueado si hay certificación
+              disabled={!!formValues.certificacion_id}  // Bloqueado si hay certificación
               options={fuentesFinanciamientoDisponibles || []}
               getOptionLabel={(option) =>
                 typeof option === 'string'
@@ -6379,7 +6380,7 @@ function EmisionFormatos() {
                     
                     // 🆕 Cargar detalles cuando se selecciona una certificación
                     if (newValue?.id) {
-                      cargarDetallesCertificacion(newValue.id, false);  // ✅ Modo CREACIÓN
+                      cargarDetallesCertificacion(newValue.id, false);  // Modo CREACIÓN
                     } else {
                       setDetallesCertificacionSeleccionada(null);
                     }
@@ -6387,7 +6388,7 @@ function EmisionFormatos() {
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="📜 Certificados Disponibles (ACTIVO | EN_PROCESO)"
+                      label="Certificados Disponibles (ACTIVO | EN_PROCESO)"
                       placeholder="Selecciona un certificado..."
                       size="small"
                     />
@@ -6435,7 +6436,7 @@ function EmisionFormatos() {
                           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, pt: 1, borderTop: '1px solid #eee' }}>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                💰 Certificado:
+                                Certificado:
                               </MDTypography>
                               <MDTypography variant="caption">
                                 S/. {parseFloat(certSeleccionado.monto_certificado).toFixed(2)}
@@ -6443,7 +6444,7 @@ function EmisionFormatos() {
                             </div>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                ✅ Utilizado:
+                                Utilizado:
                               </MDTypography>
                               <MDTypography variant="caption">
                                 S/. {parseFloat(certSeleccionado.monto_utilizado || 0).toFixed(2)}
@@ -6451,7 +6452,7 @@ function EmisionFormatos() {
                             </div>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                📊 Disponible:
+                                Disponible:
                               </MDTypography>
                               <MDTypography variant="caption" color="success">
                                 S/. {parseFloat((certSeleccionado.monto_certificado - (certSeleccionado.monto_utilizado || 0))).toFixed(2)}
@@ -6459,7 +6460,7 @@ function EmisionFormatos() {
                             </div>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                📈 Uso:
+                                Uso:
                               </MDTypography>
                               <MDTypography variant="caption">
                                 {certSeleccionado.porcentaje_uso || 0}%
@@ -6490,7 +6491,7 @@ function EmisionFormatos() {
                                         renderInput={(params) => (
                                           <TextField
                                             {...params}
-                                            label="📋 Detalles por Clasificador"
+                                            label="Detalles por Clasificador"
                                             placeholder="Selecciona un clasificador..."
                                             size="small"
                                           />
@@ -6513,7 +6514,7 @@ function EmisionFormatos() {
                                       {clasificadorSeleccionado && (
                                         <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: '4px', border: '1px solid #2196F3' }}>
                                           <MDTypography variant="subtitle2" fontWeight="bold" mb={1.5}>
-                                            📊 Detalle del Clasificador
+                                            Detalle del Clasificador
                                           </MDTypography>
                                           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
                                             <Box>
@@ -6633,7 +6634,7 @@ function EmisionFormatos() {
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                 <MDTypography variant="h6">
-                  📋 Detalles por Clasificador
+                  Detalles por Clasificador
                 </MDTypography>
                 <MDButton 
                   color="info" 
@@ -6643,7 +6644,7 @@ function EmisionFormatos() {
                   disabled={!formValues.meta_id}
                   title={!formValues.meta_id ? "Primero selecciona una META" : ""}
                 >
-                  ➕ Agregar Detalle
+                  Agregar Detalle
                 </MDButton>
               </Box>
 
@@ -6656,18 +6657,18 @@ function EmisionFormatos() {
                 if (formValues.certificacion_id && detallesCertificacionSeleccionada?.detalles?.length > 0) {
                   // Si hay certificación seleccionada, mostrar solo sus clasificadores
                   clasificadoresAMostrar = detallesCertificacionSeleccionada.detalles;
-                  mensaje = `📋 Mostrando ${clasificadoresAMostrar.length} clasificadores de esta certificación`;
+                  mensaje = `Mostrando ${clasificadoresAMostrar.length} clasificadores de esta certificación`;
                 } else if (formValues.meta_id && clasificadoresDisponibles?.length > 0) {
                   // Si hay META pero no certificación, mostrar todos
                   clasificadoresAMostrar = clasificadoresDisponibles;
-                  mensaje = `📋 Mostrando ${clasificadoresAMostrar.length} clasificadores disponibles`;
+                  mensaje = `Mostrando ${clasificadoresAMostrar.length} clasificadores disponibles`;
                 }
 
                 return (
                   <>
                     {!formValues.meta_id && (
                       <Alert severity="info" sx={{ mb: 2 }}>
-                        ℹ️ Selecciona una META primero para ver clasificadores
+                        Selecciona una META primero para ver clasificadores
                       </Alert>
                     )}
 
@@ -6759,7 +6760,7 @@ function EmisionFormatos() {
                                     if (yaExiste) {
                                       Swal.fire({
                                         icon: 'warning',
-                                        title: '⚠️ Clasificador duplicado',
+                                        title: 'Clasificador duplicado',
                                         text: `El clasificador "${nombreClasificador}" ya está en uso. No puedes usar el mismo clasificador dos veces.`,
                                         confirmButtonColor: '#f39c12'
                                       });
@@ -6835,7 +6836,7 @@ function EmisionFormatos() {
                       </Box>
                     ) : (
                       <MDTypography variant="body2" color="text">
-                        {formValues.meta_id ? 'Sin detalles. Haz clic en "➕ Agregar Detalle" para añadir líneas' : 'Selecciona una META para agregar detalles'}
+                        {formValues.meta_id ? 'Sin detalles. Haz clic en "Agregar Detalle" para añadir líneas' : 'Selecciona una META para agregar detalles'}
                       </MDTypography>
                     )}
                   </>
@@ -6854,13 +6855,13 @@ function EmisionFormatos() {
             onClick={handleCrearFormatoEmision}
             disabled={creatingFormato}
           >
-            {creatingFormato ? <CircularProgress size={20} /> : '✅ Emitir'}
+            {creatingFormato ? <CircularProgress size={20} /> : 'Emitir'}
           </MDButton>
         </DialogActions>
       </Dialog>
 
       <Dialog open={openSiafCut} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenSiafCut(false))()} maxWidth="xs" fullWidth>
-        <DialogTitle>🔢 SIAF / CUT</DialogTitle>
+        <DialogTitle>SIAF / CUT</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField
             fullWidth
@@ -6890,13 +6891,13 @@ function EmisionFormatos() {
 
       {/* 🆕 Dialog para Rendición de Formatos */}
       <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: { width: '1300px', maxWidth: '95vw' } }} fullWidth>
-        <DialogTitle>💰 Rendir Formato de Comisión</DialogTitle>
+        <DialogTitle>Rendir Formato de Comisión</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
           {formatoSeleccionadoParaRendir && (
             <>
               {/* Información del Formato */}
               <MDBox sx={{ p: 2, backgroundColor: '#f5f5f5', borderRadius: 1 }}>
-                <MDTypography variant="body2" fontWeight="bold">📋 Información del Formato</MDTypography>
+                <MDTypography variant="body2" fontWeight="bold">Información del Formato</MDTypography>
                 <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 1 }}>
                   <TextField disabled fullWidth label="Comisionado" value={formatoSeleccionadoParaRendir.usuario_nombre || ''} size="small" />
                   <TextField disabled fullWidth label="Lugar" value={formatoSeleccionadoParaRendir.lugar || ''} size="small" />
@@ -6923,7 +6924,7 @@ function EmisionFormatos() {
               {/* 🆕 SECCIÓN DE RUTAS - Siempre visible */}
               <MDBox sx={{ mt: 2, p: 2, backgroundColor: '#f3e5f5', borderRadius: 1, border: '1px solid #ce93d8' }}>
                 <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 2 }}>
-                  🛣️ Rutas del Viaje
+                  Rutas del Viaje
                 </MDTypography>
 
                 {/* Formulario para agregar ruta */}
@@ -6997,7 +6998,7 @@ function EmisionFormatos() {
                     title={rutaEditandoId ? 'Guardar cambios de la ruta' : 'Agregar ruta'}
                     sx={{ minWidth: '44px', p: 1 }}
                   >
-                    {rutaEditandoId ? '💾' : '➕'}
+                    {rutaEditandoId ? <SaveIcon fontSize="small" /> : <AddIcon fontSize="small" />}
                   </MDButton>
                   {rutaEditandoId && (
                     <MDButton
@@ -7109,7 +7110,7 @@ function EmisionFormatos() {
 
               {/* Seleccionar Clasificador - SELECT */}
               <MDBox>
-                <MDTypography variant="body2" fontWeight="bold">📌 1. Seleccionar Clasificador del Formato</MDTypography>
+                <MDTypography variant="body2" fontWeight="bold">1. Seleccionar Clasificador del Formato</MDTypography>
                 <Autocomplete
                   options={detallesFormatoParaRendir}
                   getOptionLabel={(option) => `${option.clasificador_nombre} - S/. ${parseFloat(option.monto_total).toFixed(2)} (Partida: ${option.partida || 'N/A'})`}
@@ -7129,13 +7130,13 @@ function EmisionFormatos() {
               {clasificadorSeleccionadoRendicion && normalizarPartida(clasificadorSeleccionadoRendicion.partida) === '232122' && (
                 <>
                   <MDBox sx={{ p: 2, backgroundColor: '#e3f2fd', borderRadius: 1 }}>
-                    <MDTypography variant="body2" fontWeight="bold">💵 2. Desglose de {clasificadorSeleccionadoRendicion.partida}</MDTypography>
+                    <MDTypography variant="body2" fontWeight="bold">2. Desglose de {clasificadorSeleccionadoRendicion.partida}</MDTypography>
                     {/* 🆕 Mostrar montos agregados por tipo de viático */}
                     <MDBox sx={{ mt: 2, p: 1.5, backgroundColor: '#fff', borderRadius: 0.5, border: '1px solid #e0e0e0' }}>
-                      <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>📊 Comprobantes Agregados por Tipo</MDTypography>
+                      <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>Comprobantes Agregados por Tipo</MDTypography>
                       <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 1 }}>
                         <MDBox>
-                          <MDTypography variant="caption" color="textSecondary">🍽️ Alimentación</MDTypography>
+                          <MDTypography variant="caption" color="textSecondary">Alimentación</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
                             S/. {obtenerTodosLosComprobantes()
                               .filter(c => c.tipo_viatico === 'ALIMENTACIÓN')
@@ -7144,7 +7145,7 @@ function EmisionFormatos() {
                           </MDTypography>
                         </MDBox>
                         <MDBox>
-                          <MDTypography variant="caption" color="textSecondary">🏨 Hospedaje</MDTypography>
+                          <MDTypography variant="caption" color="textSecondary">Hospedaje</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
                             S/. {obtenerTodosLosComprobantes()
                               .filter(c => c.tipo_viatico === 'HOSPEDAJE')
@@ -7153,7 +7154,7 @@ function EmisionFormatos() {
                           </MDTypography>
                         </MDBox>
                         <MDBox>
-                          <MDTypography variant="caption" color="textSecondary">🚕 Movilidad Local</MDTypography>
+                          <MDTypography variant="caption" color="textSecondary">Movilidad Local</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
                             S/. {obtenerTodosLosComprobantes()
                               .filter(c => c.tipo_viatico === 'MOVILIDAD_LOCAL')
@@ -7177,7 +7178,7 @@ function EmisionFormatos() {
                         return (
                           <>
                             <MDBox sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 1 }}>
-                              <MDTypography variant="body2" fontWeight="bold">💵 Disponible para DJ (30%):</MDTypography>
+                              <MDTypography variant="body2" fontWeight="bold">Disponible para DJ (30%):</MDTypography>
                               <MDTypography variant="body2" fontWeight="bold" color={superaLimite ? 'error' : 'info'}>
                                 S/. {disponibleDJ.toFixed(2)}
                               </MDTypography>
@@ -7190,7 +7191,7 @@ function EmisionFormatos() {
                             </MDBox>
                             {superaLimite && (
                               <MDTypography variant="caption" color="error" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
-                                🚫 ¡DJ EXCEDIDO! S/. {(totalDJ - montoMaxDJ).toFixed(2)} de sobrepago
+                                ¡DJ EXCEDIDO! S/. {(totalDJ - montoMaxDJ).toFixed(2)} de sobrepago
                               </MDTypography>
                             )}
                           </>
@@ -7216,7 +7217,7 @@ function EmisionFormatos() {
                   </MDBox>
                   {(limiteDisponible - (totalGastado + calcularTotalComprobantesPartidaActual())) < 0 && (
                     <MDTypography variant="caption" color="error" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
-                      🚫 ¡LÍMITE EXCEDIDO! No puedes agregar más comprobantes.
+                      ¡LÍMITE EXCEDIDO! No puedes agregar más comprobantes.
                     </MDTypography>
                   )}
                 </MDBox>
@@ -7225,7 +7226,7 @@ function EmisionFormatos() {
               {/* PASO 3: Registrar Comprobante - Siempre aparece */}
               {clasificadorSeleccionadoRendicion && (
                 <MDBox>
-                  <MDTypography variant="body2" fontWeight="bold">📝 3. Registrar Comprobante</MDTypography>
+                  <MDTypography variant="body2" fontWeight="bold">3. Registrar Comprobante</MDTypography>
                   
                   <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 1 }}>
                     <Autocomplete
@@ -7391,7 +7392,7 @@ function EmisionFormatos() {
                           onClick={handleGuardarRendicion}
                           disabled={deshabilitado}
                         >
-                          ➕ Agregar Comprobante
+                          Agregar Comprobante
                         </MDButton>
                       );
                     })()}
@@ -7412,7 +7413,7 @@ function EmisionFormatos() {
                           <>
                             <MDBox sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                               <MDTypography variant="body2" fontWeight="bold">
-                                📋 Comprobantes Agregados ({totalComprobantes})
+                                Comprobantes Agregados ({totalComprobantes})
                               </MDTypography>
                               <MDButton
                                 variant="outlined"
@@ -7421,7 +7422,7 @@ function EmisionFormatos() {
                                 onClick={handleOrdenarPorFecha}
                                 disabled={guardandoDirecto || totalComprobantes < 2}
                               >
-                                📅 Ordenar por fecha
+                                Ordenar por fecha
                               </MDButton>
                             </MDBox>
                             
@@ -7624,7 +7625,7 @@ function EmisionFormatos() {
                                 color="success"
                                 onClick={() => handleEnviarRendicion(formatoSeleccionadoParaRendir)}
                               >
-                                ✅ Enviar Rendición
+                                Enviar Rendición
                               </MDButton>
                               <MDButton
                                 variant="text"
@@ -7651,7 +7652,7 @@ function EmisionFormatos() {
 
       {/* 🆕 Dialog para Crear Proveedor */}
       <Dialog open={openCrearProveedor} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarCrearProveedor)()} maxWidth="sm" fullWidth>
-        <DialogTitle>➕ Crear Nuevo Proveedor</DialogTitle>
+        <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <MDBox>
             <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>
@@ -7686,7 +7687,7 @@ function EmisionFormatos() {
                 disabled={searchingRucProveedor}
                 sx={{ minWidth: '120px' }}
               >
-                {searchingRucProveedor ? <CircularProgress size={20} /> : '🔍 Buscar'}
+                {searchingRucProveedor ? <CircularProgress size={20} /> : 'Buscar'}
               </MDButton>
             </MDBox>
           </MDBox>
@@ -7738,14 +7739,14 @@ function EmisionFormatos() {
             Cancelar
           </MDButton>
           <MDButton onClick={handleGuardarProveedor} variant="gradient" color="success">
-            💾 Guardar Proveedor
+            Guardar Proveedor
           </MDButton>
         </DialogActions>
       </Dialog>
 
       {/* 🆕 Dialog para Editar Comprobante */}
       <Dialog open={openEditarComprobante} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenEditarComprobante(false))()} maxWidth="sm" fullWidth>
-        <DialogTitle>✏️ Editar Comprobante</DialogTitle>
+        <DialogTitle>Editar Comprobante</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {comprobanteEditando && (
             <>
@@ -7919,7 +7920,7 @@ function EmisionFormatos() {
             color="success"
             disabled={loadingGuardarEdicion}
           >
-            {loadingGuardarEdicion ? <CircularProgress size={20} /> : '💾 Guardar'}
+            {loadingGuardarEdicion ? <CircularProgress size={20} /> : 'Guardar'}
           </MDButton>
         </DialogActions>
       </Dialog>
