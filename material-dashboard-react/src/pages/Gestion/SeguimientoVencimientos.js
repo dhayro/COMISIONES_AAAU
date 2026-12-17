@@ -5,7 +5,8 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import MDBox from 'components/MDBox';
 import MDBadge from 'components/MDBadge';
 import MDTypography from 'components/MDTypography';
-import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
 import Footer from 'examples/Footer';
@@ -212,6 +213,7 @@ function SeguimientoVencimientos() {
   ];
   /* eslint-enable react/prop-types, react/display-name */
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -328,6 +330,7 @@ function SeguimientoVencimientos() {
         onClose={(e, motivo) => motivo !== 'backdropClick' && setDetallesVisible(false)}
         maxWidth="sm"
         fullWidth
+        fullScreen={pantallaPequena}
       >
         <DialogTitle>Detalles de la Comisión</DialogTitle>
         <DialogContent sx={{ maxHeight: '70vh', overflowY: 'auto' }}>
@@ -507,9 +510,9 @@ function SeguimientoVencimientos() {
           )}
         </DialogContent>
         <DialogActions>
-          <MDButton color="secondary" onClick={() => setDetallesVisible(false)}>
+          <AppButton variante="fantasma" onClick={() => setDetallesVisible(false)}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
