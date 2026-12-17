@@ -6,7 +6,6 @@ import {
   DialogContent,
   DialogTitle,
   TextField,
-  Button,
   Card,
   IconButton,
   Tooltip,
@@ -18,6 +17,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -262,6 +263,7 @@ function GestionMetas() {
     });
   };
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -369,7 +371,7 @@ function GestionMetas() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId ? 'Editar Meta' : 'Nueva Meta'}</DialogTitle>
         <DialogContent sx={{ pt: 4, pb: 2 }}>
           <TextField
@@ -431,10 +433,10 @@ function GestionMetas() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancelar</Button>
-          <MDButton variant="contained" color="info" onClick={handleGuardar}>
+          <AppButton variante="fantasma" onClick={handleCloseDialog}>Cancelar</AppButton>
+          <AppButton variante="primario" onClick={handleGuardar}>
             {editingId ? 'Actualizar' : 'Crear'}
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 

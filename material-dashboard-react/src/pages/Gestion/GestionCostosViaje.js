@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogTitle,
   TextField,
-  Button,
   Card,
   IconButton,
   Tooltip,
@@ -18,6 +17,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -152,6 +153,7 @@ function GestionCostosViaje() {
     });
   };
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -269,7 +271,7 @@ function GestionCostosViaje() {
           </MDBox>
         </Card>
 
-        <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
+        <Dialog fullScreen={pantallaPequena} open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
           <DialogTitle>{editingId ? 'Editar Costo de Viaje' : 'Nuevo Costo de Viaje'}</DialogTitle>
           <DialogContent sx={{ pt: 4, pb: 2 }}>
             {error && (
@@ -301,12 +303,12 @@ function GestionCostosViaje() {
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleCloseDialog} disabled={loading}>
+            <AppButton variante="fantasma" onClick={handleCloseDialog} disabled={loading}>
               Cancelar
-            </Button>
-            <MDButton variant="contained" color="info" onClick={handleGuardar} disabled={loading}>
+            </AppButton>
+            <AppButton variante="primario" onClick={handleGuardar} disabled={loading}>
               Guardar
-            </MDButton>
+            </AppButton>
           </DialogActions>
         </Dialog>
       </MDBox>

@@ -16,6 +16,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -272,6 +274,7 @@ function GestionFuentesFinanciamiento() {
     { Header: 'Acciones', accessor: 'acciones', disableSortBy: true, align: 'center', width: '10%' },
   ];
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -328,7 +331,7 @@ function GestionFuentesFinanciamiento() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>
           {editingId ? 'Editar Fuente de Financiamiento' : 'Nueva Fuente de Financiamiento'}
         </DialogTitle>
@@ -407,12 +410,12 @@ function GestionFuentesFinanciamiento() {
           />
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <MDButton variant="outlined" color="secondary" onClick={handleCloseDialog}>
+          <AppButton variante="secundario" onClick={handleCloseDialog}>
             Cancelar
-          </MDButton>
-          <MDButton variant="contained" color="info" onClick={handleGuardar}>
+          </AppButton>
+          <AppButton variante="primario" onClick={handleGuardar}>
             Guardar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
