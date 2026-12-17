@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import AppButton from 'components/AppButton';
 import {
   Alert,
   Card,
@@ -20,7 +22,6 @@ import {
 } from '@mui/material';
 import Icon from '@mui/material/Icon';
 import MDBox from 'components/MDBox';
-import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';
 import SelectBuscador from 'components/SelectBuscador';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
@@ -61,8 +62,9 @@ function DetalleFormato({ formato, comprobantes, tope, onCerrar, onDefinir, onSo
   };
   const textoCorto = (t, n = 48) => (t && t.length > n ? `${t.slice(0, n)}…` : t || '');
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog open onClose={onCerrar} maxWidth="md" fullWidth>
+    <Dialog open onClose={onCerrar} maxWidth="md" fullWidth fullScreen={pantallaPequena}>
       <DialogTitle sx={{ pb: 1 }}>
         <MDTypography variant="h6">{formato.numero_documento}</MDTypography>
         <MDTypography variant="button" color="text" display="block">
@@ -153,7 +155,7 @@ function DetalleFormato({ formato, comprobantes, tope, onCerrar, onDefinir, onSo
         </Table>
       </DialogContent>
       <DialogActions>
-        <MDButton color="secondary" onClick={onCerrar}>Cerrar</MDButton>
+        <AppButton variante="fantasma" onClick={onCerrar}>Cerrar</AppButton>
       </DialogActions>
     </Dialog>
   );
@@ -358,6 +360,7 @@ function ControlViaticos() {
     []
   );
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -393,9 +396,9 @@ function ControlViaticos() {
                 </Grid>
               )}
               <Grid item xs={12} md="auto">
-                <MDButton variant="gradient" color="info" onClick={buscar} disabled={cargando}>
+                <AppButton variante="primario" onClick={buscar} disabled={cargando}>
                   {cargando ? 'Buscando…' : 'Buscar'}
-                </MDButton>
+                </AppButton>
               </Grid>
             </Grid>
           </MDBox>
@@ -536,7 +539,7 @@ function ControlViaticos() {
       )}
 
       {editandoReparto && (
-        <Dialog open onClose={() => setEditandoReparto(null)} maxWidth="sm" fullWidth>
+        <Dialog open onClose={() => setEditandoReparto(null)} maxWidth="sm" fullWidth fullScreen={pantallaPequena}>
           <DialogTitle>
             Día de cada noche · {editandoReparto.comprobante.tipo_comprobante} {editandoReparto.comprobante.numero_comprobante}
             <MDTypography variant="button" color="text" display="block">
@@ -555,8 +558,8 @@ function ControlViaticos() {
             />
           </DialogContent>
           <DialogActions>
-            <MDButton color="secondary" onClick={() => setEditandoReparto(null)}>Cancelar</MDButton>
-            <MDButton color="info" onClick={guardarReparto}>Guardar</MDButton>
+            <AppButton variante="fantasma" onClick={() => setEditandoReparto(null)}>Cancelar</AppButton>
+            <AppButton variante="primario" onClick={guardarReparto}>Guardar</AppButton>
           </DialogActions>
         </Dialog>
       )}
@@ -578,8 +581,9 @@ function DetalleObservacion({ obs, onCerrar }) {
     ['Estado del comprobante', (f) => f.estado_rendicion || '—'],
   ];
   const respondida = obs.estado === 'RESPONDIDA';
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
-    <Dialog open onClose={onCerrar} maxWidth="sm" fullWidth>
+    <Dialog open onClose={onCerrar} maxWidth="sm" fullWidth fullScreen={pantallaPequena}>
       <DialogTitle>
         {obs.numero_documento} · {obs.comisionado}
         <MDTypography variant="button" color="text" display="block">
@@ -616,7 +620,7 @@ function DetalleObservacion({ obs, onCerrar }) {
         </Table>
       </DialogContent>
       <DialogActions>
-        <MDButton color="secondary" onClick={onCerrar}>Cerrar</MDButton>
+        <AppButton variante="fantasma" onClick={onCerrar}>Cerrar</AppButton>
       </DialogActions>
     </Dialog>
   );
