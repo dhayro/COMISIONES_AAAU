@@ -3982,7 +3982,7 @@ function EmisionFormatos() {
         { content: 'ALIMENTACION', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 6 } },
         { content: 'MOVILIDAD\nLOCAL', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } },
         { content: 'TUUA\nPASAJES', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } },
-        { content: 'COMBUSTIBLES', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 6.5 } },
+        { content: 'COMBUSTIBLES', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 6 } },
         { content: 'OTROS\nGASTOS', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } }
       ],
       [
