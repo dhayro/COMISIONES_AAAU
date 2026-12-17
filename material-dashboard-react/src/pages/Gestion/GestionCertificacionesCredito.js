@@ -30,6 +30,8 @@ import InputAdornment from '@mui/material/InputAdornment';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDBadge from 'components/MDBadge';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
@@ -546,7 +548,7 @@ function GestionCertificacionesCredito() {
             }));
 
             Swal.fire({
-              title: '✅ PDF Procesado',
+              title: 'PDF Procesado',
               html: `
                 <div style="text-align: left;">
                   <p><strong>Datos extraídos:</strong></p>
@@ -564,7 +566,7 @@ function GestionCertificacionesCredito() {
           } catch (err) {
             console.error('Error extrayendo datos:', err);
             Swal.fire({
-              title: '❌ Error',
+              title: 'Error',
               text: `Error procesando PDF: ${err.message}`,
               icon: 'error'
             });
@@ -958,7 +960,7 @@ function GestionCertificacionesCredito() {
           </head>
           <body>
             <div class="header">
-              <h2>📄 ${certificacion.numero_documento}</h2>
+              <h2>${certificacion.numero_documento}</h2>
               <p>Nota: ${certificacion.nota}</p>
               <p>Mes: ${certificacion.mes}</p>
             </div>
@@ -1310,6 +1312,7 @@ function GestionCertificacionesCredito() {
     },
   ];
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -1498,7 +1501,7 @@ function GestionCertificacionesCredito() {
         <MDBox p={3}>{certificacionVer && renderVerCertificacion(certificacionVer)}</MDBox>
       </Drawer>
       {/* Dialog para crear/editar certificación */}
-      <Dialog 
+      <Dialog fullScreen={pantallaPequena} 
         open={openDialog} 
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} 
         maxWidth={false}
@@ -1698,13 +1701,13 @@ function GestionCertificacionesCredito() {
               backgroundColor: '#f5f5f5' 
             }}>
               <MDTypography variant="h6" fontWeight="bold" mb={1}>
-                📄 Vista Previa PDF
+                Vista Previa PDF
               </MDTypography>
               
               {pdfRutaActual ? (
                 <>
                   <MDTypography variant="caption" color="success" mb={1} fontWeight="bold">
-                    ✅ PDF Cargado: {pdfNombreActual}
+                    PDF Cargado: {pdfNombreActual}
                   </MDTypography>
                   
                   {/* Vista previa del PDF - Iframe para visualizar */}
@@ -1737,7 +1740,7 @@ function GestionCertificacionesCredito() {
                     sx={{ mb: 1 }}
                     disabled={loading}
                   >
-                    👁️ Ver PDF en Nueva Ventana
+                    Ver PDF en Nueva Ventana
                   </MDButton>
 
                   {/* Botones para procesar y subir nuevo */}
@@ -1758,7 +1761,7 @@ function GestionCertificacionesCredito() {
                     onClick={() => setOpenPdfDialog(true)}
                     fullWidth
                   >
-                    📤 Subir Nuevo PDF
+                    Subir Nuevo PDF
                   </MDButton>
                 </>
               ) : (
@@ -1792,7 +1795,7 @@ function GestionCertificacionesCredito() {
                     fullWidth
                     sx={{ mt: 2 }}
                   >
-                    📤 Cargar PDF
+                    Cargar PDF
                   </MDButton>
                 </>
               )}
@@ -1800,7 +1803,7 @@ function GestionCertificacionesCredito() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancelar</Button>
+          <AppButton variante="fantasma" onClick={handleCloseDialog}>Cancelar</AppButton>
           <Button 
             onClick={handleSave} 
             variant="contained" 
@@ -1818,7 +1821,7 @@ function GestionCertificacionesCredito() {
       </Dialog>
 
       {/* Dialog para formatos afectados a la certificación */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openFormatosDialog}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseFormatosDialog)()}
         maxWidth={false}
@@ -1897,14 +1900,14 @@ function GestionCertificacionesCredito() {
           )}
         </DialogContent>
         <DialogActions sx={{ padding: '16px 24px', borderTop: '1px solid #e0e0e0', backgroundColor: '#fafafa' }}>
-          <MDButton onClick={handleCloseFormatosDialog} variant="outlined" color="secondary">
+          <AppButton variante="secundario" onClick={handleCloseFormatosDialog}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
       {/* Dialog para partidas de un formato afectado */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openFormatoDetalleDialog}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarFormatoDetalle)()}
         maxWidth="md"
@@ -1973,14 +1976,14 @@ function GestionCertificacionesCredito() {
           )}
         </DialogContent>
         <DialogActions sx={{ padding: '16px 24px', borderTop: '1px solid #e0e0e0', backgroundColor: '#fafafa' }}>
-          <MDButton onClick={handleCerrarFormatoDetalle} variant="outlined" color="secondary">
+          <AppButton variante="secundario" onClick={handleCerrarFormatoDetalle}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
       {/* Dialog para detalles de certificación */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openDetallesDialog}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDetallesDialog)()}
         maxWidth="lg"
