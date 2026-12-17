@@ -136,5 +136,6 @@ router.post('/login', loginLimiter, authController.login);
  */
 router.get('/perfil', authMiddleware, authController.obtenerPerfil);
 router.post('/cambiar-password', authMiddleware, authController.cambiarPassword);
+router.post('/cambiar-ambito', authMiddleware, authController.cambiarAmbito);
 
 module.exports = router;

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   Card,
-  Button,
   CircularProgress,
   Alert,
   Dialog,
@@ -316,14 +317,14 @@ const GestionCertificacionesFormatos = () => {
         
         const nuevaCertificacion = certificaciones.find(c => c.id === formData.certificacion_id);
         if (!nuevaCertificacion) {
-          Swal.fire('❌ Error', 'Certificación no encontrada', 'error');
+          Swal.fire('Error', 'Certificación no encontrada', 'error');
           return false;
         }
         
         if (nuevaCertificacion.meta_id !== formData.meta_id) {
           Swal.fire({
             icon: 'error',
-            title: '❌ Certificación Inválida',
+            title: 'Certificación Inválida',
             html: `<div style="text-align: left;">
               <p><strong>La certificación seleccionada NO pertenece a la meta seleccionada.</strong></p>
               <p>Nueva Meta: <strong>${formData.meta_id}</strong></p>
@@ -345,7 +346,7 @@ const GestionCertificacionesFormatos = () => {
       // Obtener detalles de la nueva certificación
       const nuevaCertificacion = certificaciones.find(c => c.id === formData.certificacion_id);
       if (!nuevaCertificacion) {
-        Swal.fire('❌ Error', 'Certificación no encontrada', 'error');
+        Swal.fire('Error', 'Certificación no encontrada', 'error');
         return false;
       }
 
@@ -359,7 +360,7 @@ const GestionCertificacionesFormatos = () => {
         console.log('📋 Detalles de nueva certificación:', detallesNuevaCert);
       } catch (err) {
         console.error('Error obteniendo detalles de certificación:', err);
-        Swal.fire('❌ Error', 'No se pudieron obtener los detalles de la certificación', 'error');
+        Swal.fire('Error', 'No se pudieron obtener los detalles de la certificación', 'error');
         return false;
       }
 
@@ -381,7 +382,7 @@ const GestionCertificacionesFormatos = () => {
         );
 
         if (!clasificadorEnCert) {
-          mensajeError = `❌ El clasificador "${detalleFormato.clasificador_nombre || detalleFormato.clasificador_id}" no existe en la nueva certificación.`;
+          mensajeError = `El clasificador "${detalleFormato.clasificador_nombre || detalleFormato.clasificador_id}" no existe en la nueva certificación.`;
           console.error(mensajeError);
           break;
         }
@@ -391,7 +392,7 @@ const GestionCertificacionesFormatos = () => {
         const montoFormato = parseFloat(detalleFormato.monto || 0);
 
         if (montoFormato > montoDisponible) {
-          mensajeError = `❌ Saldo insuficiente en "${detalleFormato.clasificador_nombre}"\n\nDisponible: S/. ${montoDisponible.toFixed(2)}\nRequerido: S/. ${montoFormato.toFixed(2)}\n\nDeficit: S/. ${(montoFormato - montoDisponible).toFixed(2)}`;
+          mensajeError = `Saldo insuficiente en "${detalleFormato.clasificador_nombre}"\n\nDisponible: S/. ${montoDisponible.toFixed(2)}\nRequerido: S/. ${montoFormato.toFixed(2)}\n\nDeficit: S/. ${(montoFormato - montoDisponible).toFixed(2)}`;
           console.error(mensajeError);
           break;
         }
@@ -400,7 +401,7 @@ const GestionCertificacionesFormatos = () => {
       if (mensajeError) {
         Swal.fire({
           icon: 'error',
-          title: '⚠️ No se puede cambiar de certificación',
+          title: 'No se puede cambiar de certificación',
           html: mensajeError.replace(/\n/g, '<br>'),
           confirmButtonColor: '#d32f2f'
         });
@@ -411,7 +412,7 @@ const GestionCertificacionesFormatos = () => {
       return true;
     } catch (err) {
       console.error('❌ Error en validación:', err);
-      Swal.fire('❌ Error', `Error en validación: ${err.message}`, 'error');
+      Swal.fire('Error', `Error en validación: ${err.message}`, 'error');
       return false;
     }
   };
@@ -493,7 +494,7 @@ const GestionCertificacionesFormatos = () => {
       }
 
       if (cambios.length === 0) {
-        Swal.fire('ℹ️ Info', 'No hay cambios para guardar', 'info');
+        Swal.fire('Info', 'No hay cambios para guardar', 'info');
         setLoadingCertificaciones(false);
         return;
       }
@@ -522,7 +523,7 @@ const GestionCertificacionesFormatos = () => {
       // 📤 Enviar actualización
       await api.actualizarFormatoEmision(selectedFormato.id, datosActualizacion);
 
-      Swal.fire('✅ Éxito', 'Formato actualizado correctamente', 'success');
+      Swal.fire('Éxito', 'Formato actualizado correctamente', 'success');
       cerrarDialogo();
       cargarFormatos();
     } catch (err) {
@@ -780,6 +781,7 @@ const GestionCertificacionesFormatos = () => {
     },
   ], [feriadosSet]);
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -837,7 +839,7 @@ const GestionCertificacionesFormatos = () => {
                 }}
                 canSearch={true}
                 isSorted={true}
-                entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20, 25] }}
+                entriesPerPage={{ defaultValue: 10, entries: [5, 10, 15, 20] }}
                 showTotalEntries={true}
                 noEndBorder
                 vistaMovil
@@ -866,9 +868,9 @@ const GestionCertificacionesFormatos = () => {
       </Drawer>
 
       {/* 📝 Diálogo para editar certificación y meta */}
-      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (cerrarDialogo)()} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (cerrarDialogo)()} maxWidth="sm" fullWidth>
         <DialogTitle>
-          ✏️ Editar Formato - {selectedFormato?.numero_documento}
+          Editar Formato - {selectedFormato?.numero_documento}
         </DialogTitle>
         <DialogContent sx={{ pt: 4 }}>
           {selectedFormato && (
@@ -876,16 +878,16 @@ const GestionCertificacionesFormatos = () => {
               {/* Información del formato */}
               <MDBox mb={2} p={2} sx={{ backgroundColor: '#f5f5f5', borderRadius: 1 }}>
                 <MDTypography variant="body2" fontWeight="bold">
-                  👤 Usuario: {selectedFormato.usuario_nombre}
+                  Usuario: {selectedFormato.usuario_nombre}
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold">
-                  📍 Ámbito: {selectedFormato.ambito_nombre || 'N/A'}
+                  Ámbito: {selectedFormato.ambito_nombre || 'N/A'}
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold">
-                  📅 Fechas: {new Date(selectedFormato.fecha_salida).toLocaleDateString()} - {new Date(selectedFormato.fecha_retorno).toLocaleDateString()}
+                  Fechas: {new Date(selectedFormato.fecha_salida).toLocaleDateString()} - {new Date(selectedFormato.fecha_retorno).toLocaleDateString()}
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold">
-                  📌 Estado: {selectedFormato.estado_emision}
+                  Estado: {selectedFormato.estado_emision}
                 </MDTypography>
               </MDBox>
 
@@ -907,7 +909,7 @@ const GestionCertificacionesFormatos = () => {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label="📌 Meta (Reasignar a otro ámbito)"
+                    label="Meta (Reasignar a otro ámbito)"
                     fullWidth
                     margin="normal"
                   />
@@ -923,7 +925,7 @@ const GestionCertificacionesFormatos = () => {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label="🎯 CCP (Nota-Mes)"
+                    label="CCP (Nota-Mes)"
                     fullWidth
                     margin="normal"
                   />
@@ -934,7 +936,7 @@ const GestionCertificacionesFormatos = () => {
               <TextField
                 fullWidth
                 margin="normal"
-                label="📋 Número CUT (Opcional)"
+                label="Número CUT (Opcional)"
                 placeholder="Ej: CUT-2024-001"
                 value={formData.numero_cut || ''}
                 onChange={(e) => setFormData({ ...formData, numero_cut: e.target.value })}
@@ -945,7 +947,7 @@ const GestionCertificacionesFormatos = () => {
               <TextField
                 fullWidth
                 margin="normal"
-                label="💰 Número SIAF (Opcional - Activa PAGADO)"
+                label="Número SIAF (Opcional - Activa PAGADO)"
                 placeholder="Ej: SIAF-2024-001"
                 value={formData.numero_siaf || ''}
                 onChange={(e) => setFormData({ ...formData, numero_siaf: e.target.value })}
@@ -956,25 +958,24 @@ const GestionCertificacionesFormatos = () => {
               {/* Indicador de cambio */}
               {(formData.certificacion_id !== selectedFormato.certificacion_id || formData.meta_id !== selectedFormato.meta_id) && (
                 <Alert severity="info" sx={{ mt: 2 }}>
-                  ✏️ Cambios detectados - Revisa antes de guardar
+                  Cambios detectados - Revisa antes de guardar
                 </Alert>
               )}
             </>
           )}
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={cerrarDialogo} startIcon={<CancelIcon />}>
+          <AppButton variante="fantasma" onClick={cerrarDialogo} startIcon={<CancelIcon />}>
             Cancelar
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
+            variante="primario"
             onClick={guardarCambios}
-            variant="contained"
-            color="primary"
             startIcon={<SaveIcon />}
             disabled={loadingCertificaciones}
           >
             {loadingCertificaciones ? 'Guardando...' : 'Guardar'}
-          </Button>
+          </AppButton>
         </DialogActions>
       </Dialog>
 

@@ -5,10 +5,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
   Button,
   Alert,
   Table,
@@ -23,6 +19,7 @@ import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
 import MDTypography from 'components/MDTypography';
 import api from 'services/api';
+import SelectBuscador from 'components/SelectBuscador';
 
 /**
  * 🗂️ Modal para rendir comprobantes
@@ -185,20 +182,21 @@ const ModalRendicion = ({ open, onClose, formato, clasificador, onSuccess }) => 
             fullWidth
             required
           />
-          <FormControl size="small" fullWidth required>
-            <InputLabel>Tipo Comprobante</InputLabel>
-            <Select
-              name="tipo_comprobante"
-              value={formData.tipo_comprobante}
-              onChange={handleFormChange}
-              label="Tipo Comprobante"
-            >
-              <MenuItem value="FACTURA">Factura</MenuItem>
-              <MenuItem value="BOLETA">Boleta</MenuItem>
-              <MenuItem value="TICKET">Ticket</MenuItem>
-              <MenuItem value="RECIBO">Recibo</MenuItem>
-            </Select>
-          </FormControl>
+          <SelectBuscador
+            label="Tipo Comprobante"
+            value={formData.tipo_comprobante}
+            onChange={(v) => handleFormChange({ target: { name: 'tipo_comprobante', value: v } })}
+            options={[
+              { value: 'FACTURA', label: 'Factura' },
+              { value: 'BOLETA', label: 'Boleta' },
+              { value: 'TICKET', label: 'Ticket' },
+              { value: 'RECIBO', label: 'Recibo' },
+            ]}
+            disableClearable
+            size="small"
+            fullWidth
+            required
+          />
         </MDBox>
 
         <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>

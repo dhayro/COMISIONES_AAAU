@@ -2,7 +2,10 @@ const logger = require('../shared/logger');
 const { respuestaError500 } = require('../shared/errores');
 const Rendicion = require('../models/Rendicion');
 const rendicionService = require('../services/rendicionService');
-const Ruta = require('../models/Ruta');  // 🆕 Importar modelo de Ruta
+const observaciones = require('../services/observacionesService');
+const { pool } = require('../config/database');
+const Ruta = require('../models/Ruta');
+const RendicionDia = require('../models/RendicionDia');  // 🆕 Importar modelo de Ruta
 
 /**
  * Controller para rendiciones (nuevo modelo principal)
@@ -29,7 +32,7 @@ exports.verificarComprobante = async (req, res) => {
 // Crea, actualiza o finaliza una rendición. La lógica y la transacción viven en rendicionService.
 exports.crearRendicion = async (req, res) => {
   try {
-    const resultado = await rendicionService.crearRendicion(req.body);
+    const resultado = await rendicionService.crearRendicion(req.body, req.user?.id);
     return res.status(201).json({
       success: true,
       message: resultado.modo === 'actualizar' ? '✅ Rendición actualizada correctamente' : '✅ Rendición creada correctamente',
@@ -93,7 +96,7 @@ exports.actualizarRendicion = async (req, res) => {
       return res.status(404).json({ error: 'Rendición no encontrada' });
     }
 
-    await rendicionService.actualizarComprobante(id, datos, anterior.formato_emision_id);
+    await rendicionService.actualizarComprobante(id, datos, anterior.formato_emision_id, req.user?.id);
     const actual = await Rendicion.obtenerConDetalles(id);
     return res.json({ success: true, rendicion: actual });
   } catch (error) {
@@ -118,7 +121,9 @@ exports.obtenerPorFormato = async (req, res) => {
       return res.status(400).json({ error: 'formato_emision_id es requerido' });
     }
 
-    const rendiciones = await Rendicion.listarPorFormato(formato_emision_id);
+    const rendicionesBase = await Rendicion.listarPorFormato(formato_emision_id);
+    const repartos = await RendicionDia.listarPorRendiciones((rendicionesBase || []).map((r) => r.id));
+    const rendiciones = (rendicionesBase || []).map((r) => ({ ...r, reparto: repartos.get(r.id) || [] }));
     const rutas = await Ruta.listarPorFormato(formato_emision_id);  // 🆕 Obtener rutas
     
     return res.json({ 
@@ -157,7 +162,9 @@ exports.marcarValidado = async (req, res) => {
     }
     const mensaje = String((req.body && req.body.mensaje) || '').slice(0, 1000) || null;
     const estado = req.body && req.body.estado === 'MANUAL' ? 'MANUAL' : 'VALIDADO';
+    await observaciones.abrirSiCorresponde(pool, id);
     await Rendicion.actualizar(id, { estado_rendicion: estado, validacion_mensaje: mensaje, validacion_fecha: new Date() });
+    await observaciones.cerrarSiResuelta(pool, id, { respondidoPor: null });
     return res.json({ success: true, estado_rendicion: estado });
   } catch (error) {
     return res.status(500).json(respuestaError500(error, 'Error al marcar la validación'));

@@ -5,7 +5,10 @@ class Ambito {
     try {
       const [ambitos] = await pool.query(
         `SELECT a.*, 
-                COALESCE(dep.nombre_corto, 'Sin dependencia') as dependencia_nombre
+                COALESCE(dep.nombre_corto, 'Sin dependencia') as dependencia_nombre,
+                (SELECT u.nombre FROM ambito_autorizadores aa JOIN users u ON u.id = aa.user_id
+                  WHERE aa.ambito_id = a.id AND CURDATE() BETWEEN aa.fecha_inicio AND COALESCE(aa.fecha_fin, '9999-12-31')
+                  ORDER BY aa.fecha_inicio DESC LIMIT 1) as autorizador_nombre
          FROM ambitos a
          LEFT JOIN ambitos dep ON a.dependencia_id = dep.id
          WHERE a.activo = 1
@@ -21,7 +24,10 @@ class Ambito {
     try {
       const [ambitos] = await pool.query(
         `SELECT a.*, 
-                COALESCE(dep.nombre_corto, 'Sin dependencia') as dependencia_nombre
+                COALESCE(dep.nombre_corto, 'Sin dependencia') as dependencia_nombre,
+                (SELECT u.nombre FROM ambito_autorizadores aa JOIN users u ON u.id = aa.user_id
+                  WHERE aa.ambito_id = a.id AND CURDATE() BETWEEN aa.fecha_inicio AND COALESCE(aa.fecha_fin, '9999-12-31')
+                  ORDER BY aa.fecha_inicio DESC LIMIT 1) as autorizador_nombre
          FROM ambitos a
          LEFT JOIN ambitos dep ON a.dependencia_id = dep.id
          WHERE a.id = ? AND a.activo = 1`,
@@ -57,12 +63,12 @@ class Ambito {
   }
 
   static async crear(data) {
-    const { nombre_corto, nombre_largo, dependencia_id } = data;
+    const { nombre_corto, nombre_largo, dependencia_id, codigo, direccion, telefono } = data;
     try {
       const [result] = await pool.query(
-        `INSERT INTO ambitos (nombre_corto, nombre_largo, dependencia_id, activo) 
-         VALUES (?, ?, ?, 1)`,
-        [nombre_corto, nombre_largo, dependencia_id || null]
+        `INSERT INTO ambitos (nombre_corto, nombre_largo, dependencia_id, codigo, direccion, telefono, activo)
+         VALUES (?, ?, ?, ?, ?, ?, 1)`,
+        [nombre_corto, nombre_largo, dependencia_id || null, codigo || null, direccion || null, telefono || null]
       );
       return result.insertId;
     } catch (error) {
@@ -72,12 +78,14 @@ class Ambito {
 
   static async actualizar(id, data) {
     const { nombre_corto, nombre_largo, dependencia_id } = data;
+    // codigo, direccion y telefono (módulo Papeletas) solo se cambian si vienen en la petición.
+    const extras = ['codigo', 'direccion', 'telefono'].filter((c) => data[c] !== undefined);
     try {
       const [result] = await pool.query(
-        `UPDATE ambitos 
-         SET nombre_corto = ?, nombre_largo = ?, dependencia_id = ?
+        `UPDATE ambitos
+         SET nombre_corto = ?, nombre_largo = ?, dependencia_id = ?${extras.map((c) => `, ${c} = ?`).join('')}
          WHERE id = ?`,
-        [nombre_corto, nombre_largo, dependencia_id || null, id]
+        [nombre_corto, nombre_largo, dependencia_id || null, ...extras.map((c) => data[c] || null), id]
       );
       return result.affectedRows > 0;
     } catch (error) {

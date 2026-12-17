@@ -15,6 +15,8 @@ import {
 } from '@mui/material';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import AppButton from 'components/AppButton';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -290,6 +292,7 @@ function GestionAprobaciones() {
     },
   ];
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -434,7 +437,7 @@ function GestionAprobaciones() {
       </MDBox>
 
       {/* Modal para aprobar/rechazar */}
-      <Dialog open={openModal} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenModal(false))()} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={openModal} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenModal(false))()} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 'bold' }}>
           {accion === 'aprobar' ? 'Aprobar Comisión' : 'Rechazar Comisión'}
         </DialogTitle>
@@ -481,7 +484,7 @@ function GestionAprobaciones() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenModal(false)}>Cancelar</Button>
+          <AppButton variante="fantasma" onClick={() => setOpenModal(false)}>Cancelar</AppButton>
           <Button
             onClick={procesarComision}
             variant="contained"
@@ -500,7 +503,7 @@ function GestionAprobaciones() {
       </Dialog>
 
       {/* Modal para ver detalle de comisionados */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openDetalleModal}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenDetalleModal(false))()}
         maxWidth="lg"
@@ -681,7 +684,7 @@ function GestionAprobaciones() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenDetalleModal(false)}>Cerrar</Button>
+          <AppButton variante="fantasma" onClick={() => setOpenDetalleModal(false)}>Cerrar</AppButton>
         </DialogActions>
       </Dialog>
 

@@ -25,6 +25,8 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import AppButton from 'components/AppButton';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -1159,6 +1161,7 @@ function GestionComisiones() {
     (c) => c.presupuesto_estado !== 'PRESUPUESTO ASIGNADO' && c.aprobacion_estado === 'APROBADA'
   );
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -1568,7 +1571,7 @@ function GestionComisiones() {
           </MDBox>
         </Card>
 
-        <Dialog
+        <Dialog fullScreen={pantallaPequena}
           open={openDialog}
           onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()}
           maxWidth="lg"
@@ -2464,16 +2467,16 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <MDButton variant="outlined" color="secondary" onClick={handleCloseDialog} disabled={loading}>
+            <AppButton variante="secundario" onClick={handleCloseDialog} disabled={loading}>
               Cancelar
-            </MDButton>
-            <MDButton variant="contained" color="info" onClick={handleGuardar} disabled={loading}>
+            </AppButton>
+            <AppButton variante="primario" onClick={handleGuardar} disabled={loading}>
               Guardar
-            </MDButton>
+            </AppButton>
           </DialogActions>
         </Dialog>
         {/* Modal de detalle de comisionados (solo lectura) */}
-        <Dialog
+        <Dialog fullScreen={pantallaPequena}
           open={openDetalle}
           onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDetalle)()}
           maxWidth="md"
@@ -2787,7 +2790,7 @@ function GestionComisiones() {
         </Dialog>
 
         {/* Modal de Presupuesto */}
-        <Dialog
+        <Dialog fullScreen={pantallaPequena}
           open={openPresupuesto}
           onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarPresupuesto)()}
           maxWidth="sm"
@@ -2849,17 +2852,17 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <MDButton variant="outlined" color="secondary" onClick={handleCerrarPresupuesto}>
+            <AppButton variante="secundario" onClick={handleCerrarPresupuesto}>
               Cancelar
-            </MDButton>
-            <MDButton variant="contained" color="info" onClick={handleGuardarPresupuesto}>
+            </AppButton>
+            <AppButton variante="primario" onClick={handleGuardarPresupuesto}>
               Asignar Presupuesto
-            </MDButton>
+            </AppButton>
           </DialogActions>
         </Dialog>
 
         {/* Modal de Asignación Masiva de Presupuesto */}
-        <Dialog
+        <Dialog fullScreen={pantallaPequena}
           open={openPresupuestoMasivo}
           onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenPresupuestoMasivo(false))()}
           maxWidth="sm"
@@ -2926,17 +2929,17 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <MDButton variant="outlined" color="secondary" onClick={() => setOpenPresupuestoMasivo(false)}>
+            <AppButton variante="secundario" onClick={() => setOpenPresupuestoMasivo(false)}>
               Cancelar
-            </MDButton>
-            <MDButton variant="contained" color="info" onClick={handleAsignarPresupuestoMasivo}>
+            </AppButton>
+            <AppButton variante="primario" onClick={handleAsignarPresupuestoMasivo}>
               Asignar a {comisionesSeleccionadas.length}
-            </MDButton>
+            </AppButton>
           </DialogActions>
         </Dialog>
 
         {/* Diálogo para editar descripción del comisionado */}
-        <Dialog
+        <Dialog fullScreen={pantallaPequena}
           open={openEditComisionado}
           onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenEditComisionado(false))()}
           maxWidth="sm"
@@ -2978,9 +2981,9 @@ function GestionComisiones() {
             </MDBox>
           </DialogContent>
           <DialogActions>
-            <MDButton variant="outlined" color="secondary" onClick={() => setOpenEditComisionado(false)}>
+            <AppButton variante="secundario" onClick={() => setOpenEditComisionado(false)}>
               Cancelar
-            </MDButton>
+            </AppButton>
             <MDButton
               onClick={() => {
                 // Actualizar el comisionado en la lista

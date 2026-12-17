@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import AppButton from 'components/AppButton';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Card,
   Button,
@@ -30,6 +33,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import DeleteIcon from '@mui/icons-material/Delete';
+import SaveIcon from '@mui/icons-material/Save';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
@@ -44,6 +48,7 @@ import autoTable from 'jspdf-autotable';
 import { useAuth } from 'context/AuthContext'; // 🆕 Importar AuthContext
 import decolectaService from 'services/decolecta';
 import { calcularVencimientoRendicion as calcularVencimientoComun, diasHabilesRespectoHoy } from 'utils/vencimientoRendicion';
+import RepartoViatico, { repartoCuadra } from 'components/RepartoViatico';
 
 // Configurar worker de PDF.js
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
@@ -225,6 +230,11 @@ function EmisionFormatos() {
     fecha_comprobante: '',
     observaciones: '',
     tipo_viatico: '',
+    consumo_distinto: false,
+    fecha_consumo: '',
+    hosp_desde: '',
+    hosp_hasta: '',
+    reparto: [],
   });
   // Aviso mientras se escribe: proveedor + tipo + número ya usados en otra rendición
   const [avisoDuplicado, setAvisoDuplicado] = useState('');
@@ -279,6 +289,11 @@ function EmisionFormatos() {
     proveedor_id: '',
     proveedor_nombre: '',
     tipo_viatico: '',
+    consumo_distinto: false,
+    fecha_consumo: '',
+    hosp_desde: '',
+    hosp_hasta: '',
+    reparto: [],
   });
 
   // Cargar comisiones y metas al montar
@@ -1199,9 +1214,9 @@ function EmisionFormatos() {
     setOpenCrearFormato(false);
     setComisionSeleccionadaParaFormato(null);
     setDetallesEditables([]);
-    setClasificadorSeleccionado(null);  // 🔄 Limpiar clasificador seleccionado
-    setDetallesCertificacionSeleccionada(null);  // 🔄 Limpiar detalles
-    setCambiosPendientesMonto({});  // 🔄 Limpiar cambios pendientes
+    setClasificadorSeleccionado(null);  // Limpiar clasificador seleccionado
+    setDetallesCertificacionSeleccionada(null);  // Limpiar detalles
+    setCambiosPendientesMonto({});  // Limpiar cambios pendientes
     setFormValues({
       comision_id: '',
       usuario_id: '',
@@ -1229,6 +1244,11 @@ function EmisionFormatos() {
   };
 
   // 🆕 Manejadores para Rendición de Formatos
+  const [comprobanteResaltadoId, setComprobanteResaltadoId] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const deepLinkProcesado = useRef(null);
+
   const handleAbrirModalRendicion = async (formato) => {
     const datosFormato = formato.formato_existente || formato;
     const requiereSiaf = datosFormato.tipo_emision !== 'REEMBOLSO';
@@ -1269,6 +1289,11 @@ function EmisionFormatos() {
         fecha_comprobante: new Date().toISOString().split('T')[0],
         observaciones: '',
         tipo_viatico: '',
+        consumo_distinto: false,
+        fecha_consumo: '',
+        hosp_desde: '',
+        hosp_hasta: '',
+        reparto: [],
       });
 
       // Cargar comprobantes y rutas ya guardados en BD (independiente del estado)
@@ -1307,7 +1332,15 @@ function EmisionFormatos() {
                 monto: parseFloat(rendicion.monto || 0),
                 fecha_comprobante: rendicion.fecha_comprobante ? rendicion.fecha_comprobante.split(' ')[0].split('T')[0] : '',
                 observaciones: rendicion.observaciones,
+                estado_rendicion: rendicion.estado_rendicion,
+                observacion_rechazo: rendicion.observacion_rechazo,
+                reparto_solicitado: !!rendicion.reparto_solicitado,
                 tipo_viatico: rendicion.tipo_viatitico || rendicion.tipo_viatico,
+                consumo_distinto: !!rendicion.consumo_distinto,
+                fecha_consumo: rendicion.fecha_consumo ? rendicion.fecha_consumo.split(' ')[0].split('T')[0] : '',
+                reparto: rendicion.reparto || [],
+                hosp_desde: '',
+                hosp_hasta: '',
                 tipo_rendicion: esDeclaracionJurada ? 'declaracion_jurada' : 'viaticos',  // 🆕 Detectar tipo automáticamente
                 partida: rendicion.partida,
                 orden: rendicion.orden, // 🆕 Usar orden del backend (respeta el reordenamiento)
@@ -1359,8 +1392,28 @@ function EmisionFormatos() {
     }
   };
 
+  // Enlace desde la campana: /gestion/emision-formatos?rendir=<formato>&comprobante=<rendicion>
+  useEffect(() => {
+    const parametros = new URLSearchParams(location.search);
+    const formatoId = parametros.get('rendir');
+    if (!formatoId || deepLinkProcesado.current === location.search) return;
+    const fila = [...comisiones, ...formatosDirectos.map(formatoADirectoFila)].find(
+      (o) => String(o.formato_existente?.id) === formatoId
+    );
+    if (!fila) return;
+    deepLinkProcesado.current = location.search;
+    setComprobanteResaltadoId(Number(parametros.get('comprobante')) || null);
+    handleAbrirModalRendicion(fila);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search, comisiones, formatosDirectos]);
+
   const handleCerrarModalRendicion = () => {
     setOpenRendicion(false);
+    // Si se abrió desde la campana, quitar el enlace profundo de la URL y refrescar la campana
+    if (location.search) navigate(location.pathname, { replace: true });
+    deepLinkProcesado.current = null;
+    setComprobanteResaltadoId(null);
+    window.dispatchEvent(new Event('alertas:refrescar'));
     cargarComisiones();
     setFormatoSeleccionadoParaRendir(null);
     setClasificadorSeleccionadoRendicion(null);
@@ -1381,6 +1434,11 @@ function EmisionFormatos() {
       fecha_comprobante: '',
       observaciones: '',
       tipo_viatico: '',
+      consumo_distinto: false,
+      fecha_consumo: '',
+      hosp_desde: '',
+      hosp_hasta: '',
+      reparto: [],
     });
     setDatosRuta({  // 🆕 Limpiar datos de ruta
       origen: '',
@@ -1554,7 +1612,7 @@ function EmisionFormatos() {
     if (montoComprobante > disponibleRestante) {
       Swal.fire({
         icon: 'error',
-        title: '❌ Fondos insuficientes',
+        title: 'Fondos insuficientes',
         text: `Solo dispones de S/. ${disponibleRestante.toFixed(2)} pero intentas agregar S/. ${montoComprobante.toFixed(2)}`,
         toast: true,
         position: 'top-end',
@@ -1618,6 +1676,9 @@ function EmisionFormatos() {
       observaciones: datosRendicion.observaciones,
       tipo_rendicion: tipoRendicion,
       tipo_viatico: datosRendicion.tipo_viatico || null,
+      consumo_distinto: datosRendicion.consumo_distinto === true,
+      fecha_consumo: datosRendicion.consumo_distinto === true ? datosRendicion.fecha_consumo : null,
+      reparto: datosRendicion.tipo_viatico === 'HOSPEDAJE' && datosRendicion.reparto?.length ? datosRendicion.reparto : null,
       desglose_viaticos: tipoRendicion === 'viaticos' ? gastosViaticos : null,
       orden: Date.now() + Math.random(),
     };
@@ -1669,6 +1730,11 @@ function EmisionFormatos() {
       fecha_comprobante: datosRendicion.fecha_comprobante,  // 🆕 Mantener la fecha ingresada
       observaciones: '',
       tipo_viatico: '',
+      consumo_distinto: false,
+      fecha_consumo: '',
+      hosp_desde: '',
+      hosp_hasta: '',
+      reparto: [],
     });
 
     // Resetear desglose de viaticos después de agregar
@@ -1682,7 +1748,7 @@ function EmisionFormatos() {
 
     Swal.fire({
       icon: 'success',
-      title: '✅ Comprobante agregado',
+      title: 'Comprobante agregado',
       text: `Comprobante de S/. ${montoComprobante.toFixed(2)} agregado a la lista`,
       toast: true,
       position: 'top-end',
@@ -1856,6 +1922,9 @@ function EmisionFormatos() {
       proveedor_id: comprobante.proveedor_id || '',
       proveedor_nombre: comprobante.proveedor_nombre || '',
       tipo_viatico: comprobante.tipo_viatico || comprobante.tipo_viatitico || '',
+      consumo_distinto: !!comprobante.consumo_distinto,
+      fecha_consumo: comprobante.fecha_consumo ? String(comprobante.fecha_consumo).split(' ')[0].split('T')[0] : '',
+      reparto: Array.isArray(comprobante.reparto) ? comprobante.reparto : [],
     });
     setOpenEditarComprobante(true);
   };
@@ -1902,6 +1971,9 @@ function EmisionFormatos() {
           monto,
           tipo_comprobante_id: datosEdicion.tipo_comprobante_id,
           proveedor_id: datosEdicion.proveedor_id || null,
+          consumo_distinto: datosEdicion.consumo_distinto === true,
+          fecha_consumo: datosEdicion.consumo_distinto === true ? datosEdicion.fecha_consumo : null,
+          reparto: Array.isArray(datosEdicion.reparto) ? datosEdicion.reparto : undefined,
         };
 
         // Agregar tipo_viatitico si aplica
@@ -1926,6 +1998,13 @@ function EmisionFormatos() {
         proveedor_id: datosEdicion.proveedor_id || comprobanteEditando.proveedor_id,
         proveedor_nombre: datosEdicion.proveedor_nombre || comprobanteEditando.proveedor_nombre,
         tipo_viatico: datosEdicion.tipo_viatico || comprobanteEditando.tipo_viatico,
+        consumo_distinto: datosEdicion.consumo_distinto === true,
+        fecha_consumo: datosEdicion.consumo_distinto === true ? datosEdicion.fecha_consumo : null,
+        reparto: Array.isArray(datosEdicion.reparto) ? datosEdicion.reparto : comprobanteEditando.reparto,
+        // Igual que el backend: al corregir, la observación deja de estar pendiente
+        estado_rendicion: comprobanteEditando.estado_rendicion === 'RECHAZADO' ? 'PENDIENTE' : comprobanteEditando.estado_rendicion,
+        observacion_rechazo: comprobanteEditando.estado_rendicion === 'RECHAZADO' ? null : comprobanteEditando.observacion_rechazo,
+        reparto_solicitado: comprobanteEditando.is_new ? comprobanteEditando.reparto_solicitado : false,
       };
 
       // Actualizar en comprobantesAgregadosPorPartida
@@ -1950,9 +2029,23 @@ function EmisionFormatos() {
       setOpenEditarComprobante(false);
       setComprobanteEditando(null);
 
+      // Desde la campana: si ya no quedan observaciones de este formato, cerrar la rendición
+      const formatoIdRendicion = formatoSeleccionadoParaRendir?.formato_existente?.id || formatoSeleccionadoParaRendir?.id;
+      window.dispatchEvent(new Event('alertas:refrescar'));
+      let sinObservaciones = false;
+      if (comprobanteResaltadoId && formatoIdRendicion) {
+        try {
+          const observadas = await api.obtenerRendicionesObservadas();
+          sinObservaciones = !(observadas.filas || []).some((f) => String(f.formato_id) === String(formatoIdRendicion));
+        } catch (e) {
+          sinObservaciones = false;
+        }
+      }
+      if (sinObservaciones) handleCerrarModalRendicion();
+
       Swal.fire({
         icon: 'success',
-        title: '✅ Comprobante actualizado',
+        title: 'Comprobante actualizado',
         text: `Monto: S/. ${monto.toFixed(2)}`,
         toast: true,
         position: 'top-end',
@@ -1998,13 +2091,13 @@ function EmisionFormatos() {
       console.log('🔍 Formato recibido:', formato);
       
       if (!formato) {
-        throw new Error('❌ No hay formato seleccionado. Por favor abre el modal nuevamente desde la tabla.');
+        throw new Error('No hay formato seleccionado. Por favor abre el modal nuevamente desde la tabla.');
       }
 
       const formatoId = formato.formato_existente?.id || formato.id;
       
       if (!formatoId) {
-        throw new Error('❌ El formato no tiene ID. Estructura: ' + JSON.stringify(formato));
+        throw new Error('El formato no tiene ID. Estructura: ' + JSON.stringify(formato));
       }
 
       // 🆕 Separar comprobantes nuevos de comprobantes existentes (que tienen ID numérico)
@@ -2023,6 +2116,9 @@ function EmisionFormatos() {
             fecha_comprobante: c.fecha_comprobante ? (typeof c.fecha_comprobante === 'string' ? c.fecha_comprobante.split(' ')[0].split('T')[0] : c.fecha_comprobante) : null,
             observaciones: c.observaciones || null,
             tipo_viatico: c.tipo_viatico || null,
+            consumo_distinto: c.consumo_distinto === true,
+            fecha_consumo: c.consumo_distinto === true ? (c.fecha_consumo || null) : null,
+            reparto: Array.isArray(c.reparto) && c.reparto.length > 0 ? c.reparto : null,
             tipo_rendicion: c.tipo_rendicion || 'viaticos',
             partida: c.partida,
             orden: c.orden || idx,
@@ -2038,6 +2134,9 @@ function EmisionFormatos() {
             fecha_comprobante: c.fecha_comprobante ? (typeof c.fecha_comprobante === 'string' ? c.fecha_comprobante.split(' ')[0].split('T')[0] : c.fecha_comprobante) : null,
             observaciones: c.observaciones || null,
             tipo_viatico: c.tipo_viatico || null,
+            consumo_distinto: c.consumo_distinto === true,
+            fecha_consumo: c.consumo_distinto === true ? (c.fecha_consumo || null) : null,
+            reparto: Array.isArray(c.reparto) ? c.reparto : undefined,
             orden: c.orden || idx,
           });
         }
@@ -2088,7 +2187,7 @@ function EmisionFormatos() {
 
       Swal.fire({
         icon: 'success',
-        title: datosRendicionFinal.modo === 'actualizar' ? '✅ Rendición actualizada' : '✅ Rendición enviada',
+        title: datosRendicionFinal.modo === 'actualizar' ? 'Rendición actualizada' : 'Rendición enviada',
         html: `
           <p>Se han registrado <strong>${responseData.rendicion.comprobantes_guardados || todosLosComprobantes.length}</strong> comprobante(s)</p>
           <p>Total: <strong>S/. ${responseData.rendicion.total_monto?.toFixed(2) || todosLosComprobantes.reduce((sum, c) => sum + c.monto, 0).toFixed(2)}</strong></p>
@@ -2337,6 +2436,9 @@ function EmisionFormatos() {
     return digitos ? digitos.padStart(10, '0') : '';
   };
 
+  // El SIAF y el CUT solo se registran cuando el formato ya tiene certificación (CCP)
+  const tieneCcp = (fila) => Boolean(fila?.certificacion_id || fila?.formato_existente?.certificacion_id);
+
   const handleAbrirSiafCut = async (formato) => {
     const formatoId = formato.formato_existente?.id || formato.id;
     try {
@@ -2487,8 +2589,8 @@ function EmisionFormatos() {
 
   const handleCrearFormatoEmision = async () => {
     try {
-      if (!formValues.usuario_id || (!formValues.comision_id && !formValues.certificacion_id)) {
-        Swal.fire('Error', formValues.comision_id ? 'Faltan datos de la comisión' : 'Seleccione la certificación (CCP) del formato', 'error');
+      if (!formValues.usuario_id) {
+        Swal.fire('Error', formValues.comision_id ? 'Faltan datos de la comisión' : 'Falta el titular del formato', 'error');
         return;
       }
 
@@ -2515,7 +2617,7 @@ function EmisionFormatos() {
             if (formatoActivo) {
               Swal.fire({
                 icon: 'warning',
-                title: '⚠️ Formato ya existe',
+                title: 'Formato ya existe',
                 html: `<div style="text-align: left;">
                   <p><strong>Ya existe un formato de emisión para esta comisión:</strong></p>
                   <p>📄 <strong>Número:</strong> ${formatoActivo.numero_documento}</p>
@@ -2567,7 +2669,7 @@ function EmisionFormatos() {
           // Validar contra la diferencia (no el monto total) si es edición
           if (diferencia > montoDisponible) {
             errorSaldo = true;
-            mensajeError = `❌ Saldo insuficiente en "${detalle.clasificador_nombre}"\n\nDisponible: S/. ${montoDisponible.toFixed(2)}\nIntentando usar adicional: S/. ${diferencia.toFixed(2)}\n\nDificit: S/. ${(diferencia - montoDisponible).toFixed(2)}`;
+            mensajeError = `Saldo insuficiente en "${detalle.clasificador_nombre}"\n\nDisponible: S/. ${montoDisponible.toFixed(2)}\nIntentando usar adicional: S/. ${diferencia.toFixed(2)}\n\nDificit: S/. ${(diferencia - montoDisponible).toFixed(2)}`;
             break;
           }
         }
@@ -2575,7 +2677,7 @@ function EmisionFormatos() {
         if (errorSaldo) {
           Swal.fire({
             icon: 'error',
-            title: '⚠️ Saldo insuficiente',
+            title: 'Saldo insuficiente',
             html: mensajeError.replace(/\n/g, '<br>'),
             confirmButtonColor: '#d32f2f'
           });
@@ -2615,7 +2717,7 @@ function EmisionFormatos() {
         certificacion_id: formValues.certificacion_id ? parseInt(formValues.certificacion_id) : null,  // 🆕 CERTIFICACIÓN
         fuente_financiamiento_id: formValues.fuente_financiamiento_id ? parseInt(formValues.fuente_financiamiento_id) : null,  // 🆕 FUENTE DE FINANCIAMIENTO
         numero_documento: esModificacion ? undefined : numeroDocumento,
-        fecha_emision: esModificacion ? undefined : obtenerFechaEmisionPerú(),  // ✅ AHORA: Usa zona horaria de Perú
+        fecha_emision: esModificacion ? undefined : obtenerFechaEmisionPerú(),  // AHORA: Usa zona horaria de Perú
         lugar: formValues.lugar,
         ruta: formValues.ruta,
         modalidad_viaje: formValues.modalidad_viaje,
@@ -2702,57 +2804,16 @@ function EmisionFormatos() {
   // 🆕 Función para generar número de documento con formato XXX-INICIALES-AÑO
   // Considera la tabla correlativo_control para definir el número inicial
   const generarNumeroDocumento = async (usuarioLogueado) => {
-    try {
-      const anoActual = new Date().getFullYear();
-      
-      if (!usuarioLogueado?.id) {
-        throw new Error('Usuario no identificado');
-      }
-      
-      // 🆕 Obtener próximo número de documento usando la API de correlativo
-      try {
-        const response = await api.get(`/formato-emisiones/correlativo-control/${usuarioLogueado.id}/proximo`);
-        
-        if (response && response.numeroDocumento) {
-          console.log('✅ Número de documento generado:', response.numeroDocumento);
-          return response.numeroDocumento; // Ej: "001-DKT-2026"
-        }
-      } catch (apiError) {
-        console.warn('⚠️ Error obteniendo correlativo de API:', apiError.message);
-      }
-      
-      // Fallback: Si la API falla, generar manualmente usando iniciales de la BD
-      const iniciales = usuarioLogueado?.iniciales || 
-                        usuarioLogueado?.nombre?.substring(0, 2).toUpperCase() || 
-                        'XXX';
-      
-      // Obtener cantidad de formatos del usuario en el año actual
-      try {
-        const respuesta = await api.obtenerComisionesParaEmision();
-        const formatosDelAno = respuesta.formatos_emitidos.filter(f => {
-          const anoFormato = new Date(f.fecha_emision).getFullYear();
-          return anoFormato === anoActual && f.usuario_id === usuarioLogueado?.id;
-        });
-        
-        // El correlativo es la cantidad + 1, formateado con 3 dígitos
-        const correlativo = formatosDelAno.length + 1;
-        const numeroFormateado = String(correlativo).padStart(3, '0');
-        return `${numeroFormateado}-${iniciales}-${anoActual}`;
-      } catch (e) {
-        // Si falla obtener formatos, usar número aleatorio
-        const correlativo = Math.floor(Math.random() * 999) + 1;
-        const numeroFormateado = String(correlativo).padStart(3, '0');
-        return `${numeroFormateado}-${iniciales}-${anoActual}`;
-      }
-    } catch (error) {
-      console.error('❌ Error generando número de documento:', error.message);
-      // Fallback final: generar uno con valores por defecto
-      const anoActual = new Date().getFullYear();
-      const iniciales = usuarioLogueado?.iniciales || 'XXX';
-      const correlativo = Math.floor(Math.random() * 999) + 1;
-      const numeroFormateado = String(correlativo).padStart(3, '0');
-      return `${numeroFormateado}-${iniciales}-${anoActual}`;
+    if (!usuarioLogueado?.id) {
+      throw new Error('Usuario no identificado');
     }
+    // El servidor numera con el correlativo del usuario y sus iniciales (NNN-INICIALES-AÑO)
+    const respuesta = await api.get(`/formato-emisiones/correlativo-control/${usuarioLogueado.id}/proximo`);
+    const numero = respuesta?.numeroDocumento || respuesta?.numero_documento;
+    if (!numero) {
+      throw new Error('No se pudo obtener el número de documento del formato');
+    }
+    return numero;
   };
 
   // 🆕 Función para incrementar el correlativo después de emitir
@@ -3923,8 +3984,8 @@ function EmisionFormatos() {
         { content: 'HOSPEDAJE', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } },
         { content: 'ALIMENTACION', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 6 } },
         { content: 'MOVILIDAD\nLOCAL', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } },
-        { content: 'PASAJES', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } },
-        { content: 'COMBUSTIBLE', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 6.5 } },
+        { content: 'TUUA\nPASAJES', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } },
+        { content: 'COMBUSTIBLES', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 6 } },
         { content: 'OTROS\nGASTOS', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: [200, 200, 200], textColor: [0, 0, 0], fontSize: 7 } }
       ],
       [
@@ -5770,20 +5831,20 @@ function EmisionFormatos() {
     {
       Header: 'Acciones',
       accessor: 'acciones',
-      width: '12%',
+      width: '17%',
       // eslint-disable-next-line react/prop-types
       Cell: ({ row: { original } }) => {
         // 🆕 Mostrar botones diferente si ya existe formato
         if (original.tiene_formato) {
           return (
-            <MDBox sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', '& .anexo-numero': { fontSize: '1.25rem !important', fontWeight: 700, lineHeight: 1 } }}>
+            <MDBox sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', '& .anexo-numero': { fontSize: '1rem !important', fontWeight: 700, lineHeight: 1 } }}>
           <Tooltip title="Visualizar">
             <IconButton size="small" color="info" onClick={() => setFormatoVer(original)} sx={{ backgroundColor: '#e3f2fd', '&:hover': { backgroundColor: '#bbdefb' } }}>
               <InfoOutlinedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
               {/* ✏️ Modificar Formato - NO mostrar si estado es RENDIDO */}
-              {!['RENDIDO', 'DEVUELTO'].includes(original.estado_emision) && (
+              {original.estado_emision !== 'RENDIDO' && (
                 <Tooltip title="Modificar formato existente">
                   <span>
                     <IconButton
@@ -5797,7 +5858,7 @@ function EmisionFormatos() {
                   </span>
                 </Tooltip>
               )}
-              {!['RENDIDO', 'DEVUELTO'].includes(original.estado_emision) && (
+              {original.estado_emision !== 'RENDIDO' && tieneCcp(original) && (
                 <Tooltip title="Ingresar o modificar SIAF y CUT">
                   <span>
                     <IconButton
@@ -5912,7 +5973,7 @@ function EmisionFormatos() {
                   </span>
                 </Tooltip>
               )}
-              {(original.formato_existente?.tipo_emision === 'REEMBOLSO' || String(original.formato_existente?.numero_siaf || '').trim() !== '') && (original.estado_emision === 'RENDIDO' || (original.estado_emision === 'RINDIENDO' && (original.formato_existente && original.formato_existente.comprobantes_count) > 0)) && (
+              {(original.formato_existente?.tipo_emision === 'REEMBOLSO' || String(original.formato_existente?.numero_siaf || '').trim() !== '') && (original.estado_emision === 'RENDIDO' || original.estado_emision === 'DEVUELTO' || (original.estado_emision === 'RINDIENDO' && (original.formato_existente && original.formato_existente.comprobantes_count) > 0)) && (
                 <Tooltip title="Modificar rendición de comprobantes">
                   <span>
                     <IconButton
@@ -5955,6 +6016,7 @@ function EmisionFormatos() {
     },
   ];
 
+  const pantallaPequenaRendicion = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -6265,7 +6327,7 @@ function EmisionFormatos() {
 
             {/* 🆕 FUENTE DE FINANCIAMIENTO */}
             <Autocomplete
-              disabled={!!formValues.certificacion_id}  // 🔒 Bloqueado si hay certificación
+              disabled={!!formValues.certificacion_id}  // Bloqueado si hay certificación
               options={fuentesFinanciamientoDisponibles || []}
               getOptionLabel={(option) =>
                 typeof option === 'string'
@@ -6321,7 +6383,7 @@ function EmisionFormatos() {
                     
                     // 🆕 Cargar detalles cuando se selecciona una certificación
                     if (newValue?.id) {
-                      cargarDetallesCertificacion(newValue.id, false);  // ✅ Modo CREACIÓN
+                      cargarDetallesCertificacion(newValue.id, false);  // Modo CREACIÓN
                     } else {
                       setDetallesCertificacionSeleccionada(null);
                     }
@@ -6329,7 +6391,7 @@ function EmisionFormatos() {
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="📜 Certificados Disponibles (ACTIVO | EN_PROCESO)"
+                      label="Certificados Disponibles (ACTIVO | EN_PROCESO)"
                       placeholder="Selecciona un certificado..."
                       size="small"
                     />
@@ -6377,7 +6439,7 @@ function EmisionFormatos() {
                           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, pt: 1, borderTop: '1px solid #eee' }}>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                💰 Certificado:
+                                Certificado:
                               </MDTypography>
                               <MDTypography variant="caption">
                                 S/. {parseFloat(certSeleccionado.monto_certificado).toFixed(2)}
@@ -6385,7 +6447,7 @@ function EmisionFormatos() {
                             </div>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                ✅ Utilizado:
+                                Utilizado:
                               </MDTypography>
                               <MDTypography variant="caption">
                                 S/. {parseFloat(certSeleccionado.monto_utilizado || 0).toFixed(2)}
@@ -6393,7 +6455,7 @@ function EmisionFormatos() {
                             </div>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                📊 Disponible:
+                                Disponible:
                               </MDTypography>
                               <MDTypography variant="caption" color="success">
                                 S/. {parseFloat((certSeleccionado.monto_certificado - (certSeleccionado.monto_utilizado || 0))).toFixed(2)}
@@ -6401,7 +6463,7 @@ function EmisionFormatos() {
                             </div>
                             <div>
                               <MDTypography variant="caption" fontWeight="bold">
-                                📈 Uso:
+                                Uso:
                               </MDTypography>
                               <MDTypography variant="caption">
                                 {certSeleccionado.porcentaje_uso || 0}%
@@ -6432,7 +6494,7 @@ function EmisionFormatos() {
                                         renderInput={(params) => (
                                           <TextField
                                             {...params}
-                                            label="📋 Detalles por Clasificador"
+                                            label="Detalles por Clasificador"
                                             placeholder="Selecciona un clasificador..."
                                             size="small"
                                           />
@@ -6455,7 +6517,7 @@ function EmisionFormatos() {
                                       {clasificadorSeleccionado && (
                                         <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: '4px', border: '1px solid #2196F3' }}>
                                           <MDTypography variant="subtitle2" fontWeight="bold" mb={1.5}>
-                                            📊 Detalle del Clasificador
+                                            Detalle del Clasificador
                                           </MDTypography>
                                           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
                                             <Box>
@@ -6575,7 +6637,7 @@ function EmisionFormatos() {
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                 <MDTypography variant="h6">
-                  📋 Detalles por Clasificador
+                  Detalles por Clasificador
                 </MDTypography>
                 <MDButton 
                   color="info" 
@@ -6585,7 +6647,7 @@ function EmisionFormatos() {
                   disabled={!formValues.meta_id}
                   title={!formValues.meta_id ? "Primero selecciona una META" : ""}
                 >
-                  ➕ Agregar Detalle
+                  Agregar Detalle
                 </MDButton>
               </Box>
 
@@ -6598,18 +6660,18 @@ function EmisionFormatos() {
                 if (formValues.certificacion_id && detallesCertificacionSeleccionada?.detalles?.length > 0) {
                   // Si hay certificación seleccionada, mostrar solo sus clasificadores
                   clasificadoresAMostrar = detallesCertificacionSeleccionada.detalles;
-                  mensaje = `📋 Mostrando ${clasificadoresAMostrar.length} clasificadores de esta certificación`;
+                  mensaje = `Mostrando ${clasificadoresAMostrar.length} clasificadores de esta certificación`;
                 } else if (formValues.meta_id && clasificadoresDisponibles?.length > 0) {
                   // Si hay META pero no certificación, mostrar todos
                   clasificadoresAMostrar = clasificadoresDisponibles;
-                  mensaje = `📋 Mostrando ${clasificadoresAMostrar.length} clasificadores disponibles`;
+                  mensaje = `Mostrando ${clasificadoresAMostrar.length} clasificadores disponibles`;
                 }
 
                 return (
                   <>
                     {!formValues.meta_id && (
                       <Alert severity="info" sx={{ mb: 2 }}>
-                        ℹ️ Selecciona una META primero para ver clasificadores
+                        Selecciona una META primero para ver clasificadores
                       </Alert>
                     )}
 
@@ -6701,7 +6763,7 @@ function EmisionFormatos() {
                                     if (yaExiste) {
                                       Swal.fire({
                                         icon: 'warning',
-                                        title: '⚠️ Clasificador duplicado',
+                                        title: 'Clasificador duplicado',
                                         text: `El clasificador "${nombreClasificador}" ya está en uso. No puedes usar el mismo clasificador dos veces.`,
                                         confirmButtonColor: '#f39c12'
                                       });
@@ -6777,7 +6839,7 @@ function EmisionFormatos() {
                       </Box>
                     ) : (
                       <MDTypography variant="body2" color="text">
-                        {formValues.meta_id ? 'Sin detalles. Haz clic en "➕ Agregar Detalle" para añadir líneas' : 'Selecciona una META para agregar detalles'}
+                        {formValues.meta_id ? 'Sin detalles. Haz clic en "Agregar Detalle" para añadir líneas' : 'Selecciona una META para agregar detalles'}
                       </MDTypography>
                     )}
                   </>
@@ -6796,13 +6858,13 @@ function EmisionFormatos() {
             onClick={handleCrearFormatoEmision}
             disabled={creatingFormato}
           >
-            {creatingFormato ? <CircularProgress size={20} /> : '✅ Emitir'}
+            {creatingFormato ? <CircularProgress size={20} /> : 'Emitir'}
           </MDButton>
         </DialogActions>
       </Dialog>
 
       <Dialog open={openSiafCut} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenSiafCut(false))()} maxWidth="xs" fullWidth>
-        <DialogTitle>🔢 SIAF / CUT</DialogTitle>
+        <DialogTitle>SIAF / CUT</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField
             fullWidth
@@ -6831,14 +6893,14 @@ function EmisionFormatos() {
       </Dialog>
 
       {/* 🆕 Dialog para Rendición de Formatos */}
-      <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: { width: '1300px', maxWidth: '95vw' } }} fullWidth>
-        <DialogTitle>💰 Rendir Formato de Comisión</DialogTitle>
-        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '600px', overflow: 'auto' }}>
+      <Dialog open={openRendicion} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarModalRendicion)()} maxWidth={false} PaperProps={{ sx: pantallaPequenaRendicion ? { m: 0, width: '100%', maxWidth: '100%', height: '100%', maxHeight: '100%', borderRadius: 0 } : { width: '1300px', maxWidth: '95vw' } }} fullWidth fullScreen={pantallaPequenaRendicion}>
+        <DialogTitle>Rendir Formato de Comisión</DialogTitle>
+        <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2, flex: pantallaPequenaRendicion ? '1 1 auto' : undefined, maxHeight: pantallaPequenaRendicion ? 'none' : '600px', overflow: 'auto' }}>
           {formatoSeleccionadoParaRendir && (
             <>
               {/* Información del Formato */}
               <MDBox sx={{ p: 2, backgroundColor: '#f5f5f5', borderRadius: 1 }}>
-                <MDTypography variant="body2" fontWeight="bold">📋 Información del Formato</MDTypography>
+                <MDTypography variant="body2" fontWeight="bold">Información del Formato</MDTypography>
                 <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 1 }}>
                   <TextField disabled fullWidth label="Comisionado" value={formatoSeleccionadoParaRendir.usuario_nombre || ''} size="small" />
                   <TextField disabled fullWidth label="Lugar" value={formatoSeleccionadoParaRendir.lugar || ''} size="small" />
@@ -6865,7 +6927,7 @@ function EmisionFormatos() {
               {/* 🆕 SECCIÓN DE RUTAS - Siempre visible */}
               <MDBox sx={{ mt: 2, p: 2, backgroundColor: '#f3e5f5', borderRadius: 1, border: '1px solid #ce93d8' }}>
                 <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 2 }}>
-                  🛣️ Rutas del Viaje
+                  Rutas del Viaje
                 </MDTypography>
 
                 {/* Formulario para agregar ruta */}
@@ -6939,7 +7001,7 @@ function EmisionFormatos() {
                     title={rutaEditandoId ? 'Guardar cambios de la ruta' : 'Agregar ruta'}
                     sx={{ minWidth: '44px', p: 1 }}
                   >
-                    {rutaEditandoId ? '💾' : '➕'}
+                    {rutaEditandoId ? <SaveIcon fontSize="small" /> : <AddIcon fontSize="small" />}
                   </MDButton>
                   {rutaEditandoId && (
                     <MDButton
@@ -7051,7 +7113,7 @@ function EmisionFormatos() {
 
               {/* Seleccionar Clasificador - SELECT */}
               <MDBox>
-                <MDTypography variant="body2" fontWeight="bold">📌 1. Seleccionar Clasificador del Formato</MDTypography>
+                <MDTypography variant="body2" fontWeight="bold">1. Seleccionar Clasificador del Formato</MDTypography>
                 <Autocomplete
                   options={detallesFormatoParaRendir}
                   getOptionLabel={(option) => `${option.clasificador_nombre} - S/. ${parseFloat(option.monto_total).toFixed(2)} (Partida: ${option.partida || 'N/A'})`}
@@ -7071,13 +7133,13 @@ function EmisionFormatos() {
               {clasificadorSeleccionadoRendicion && normalizarPartida(clasificadorSeleccionadoRendicion.partida) === '232122' && (
                 <>
                   <MDBox sx={{ p: 2, backgroundColor: '#e3f2fd', borderRadius: 1 }}>
-                    <MDTypography variant="body2" fontWeight="bold">💵 2. Desglose de {clasificadorSeleccionadoRendicion.partida}</MDTypography>
+                    <MDTypography variant="body2" fontWeight="bold">2. Desglose de {clasificadorSeleccionadoRendicion.partida}</MDTypography>
                     {/* 🆕 Mostrar montos agregados por tipo de viático */}
                     <MDBox sx={{ mt: 2, p: 1.5, backgroundColor: '#fff', borderRadius: 0.5, border: '1px solid #e0e0e0' }}>
-                      <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>📊 Comprobantes Agregados por Tipo</MDTypography>
+                      <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>Comprobantes Agregados por Tipo</MDTypography>
                       <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 1 }}>
                         <MDBox>
-                          <MDTypography variant="caption" color="textSecondary">🍽️ Alimentación</MDTypography>
+                          <MDTypography variant="caption" color="textSecondary">Alimentación</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
                             S/. {obtenerTodosLosComprobantes()
                               .filter(c => c.tipo_viatico === 'ALIMENTACIÓN')
@@ -7086,7 +7148,7 @@ function EmisionFormatos() {
                           </MDTypography>
                         </MDBox>
                         <MDBox>
-                          <MDTypography variant="caption" color="textSecondary">🏨 Hospedaje</MDTypography>
+                          <MDTypography variant="caption" color="textSecondary">Hospedaje</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
                             S/. {obtenerTodosLosComprobantes()
                               .filter(c => c.tipo_viatico === 'HOSPEDAJE')
@@ -7095,7 +7157,7 @@ function EmisionFormatos() {
                           </MDTypography>
                         </MDBox>
                         <MDBox>
-                          <MDTypography variant="caption" color="textSecondary">🚕 Movilidad Local</MDTypography>
+                          <MDTypography variant="caption" color="textSecondary">Movilidad Local</MDTypography>
                           <MDTypography variant="body2" fontWeight="bold">
                             S/. {obtenerTodosLosComprobantes()
                               .filter(c => c.tipo_viatico === 'MOVILIDAD_LOCAL')
@@ -7119,7 +7181,7 @@ function EmisionFormatos() {
                         return (
                           <>
                             <MDBox sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 1 }}>
-                              <MDTypography variant="body2" fontWeight="bold">💵 Disponible para DJ (30%):</MDTypography>
+                              <MDTypography variant="body2" fontWeight="bold">Disponible para DJ (30%):</MDTypography>
                               <MDTypography variant="body2" fontWeight="bold" color={superaLimite ? 'error' : 'info'}>
                                 S/. {disponibleDJ.toFixed(2)}
                               </MDTypography>
@@ -7132,7 +7194,7 @@ function EmisionFormatos() {
                             </MDBox>
                             {superaLimite && (
                               <MDTypography variant="caption" color="error" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
-                                🚫 ¡DJ EXCEDIDO! S/. {(totalDJ - montoMaxDJ).toFixed(2)} de sobrepago
+                                ¡DJ EXCEDIDO! S/. {(totalDJ - montoMaxDJ).toFixed(2)} de sobrepago
                               </MDTypography>
                             )}
                           </>
@@ -7158,7 +7220,7 @@ function EmisionFormatos() {
                   </MDBox>
                   {(limiteDisponible - (totalGastado + calcularTotalComprobantesPartidaActual())) < 0 && (
                     <MDTypography variant="caption" color="error" sx={{ mt: 1, display: 'block', fontWeight: 'bold' }}>
-                      🚫 ¡LÍMITE EXCEDIDO! No puedes agregar más comprobantes.
+                      ¡LÍMITE EXCEDIDO! No puedes agregar más comprobantes.
                     </MDTypography>
                   )}
                 </MDBox>
@@ -7167,7 +7229,7 @@ function EmisionFormatos() {
               {/* PASO 3: Registrar Comprobante - Siempre aparece */}
               {clasificadorSeleccionadoRendicion && (
                 <MDBox>
-                  <MDTypography variant="body2" fontWeight="bold">📝 3. Registrar Comprobante</MDTypography>
+                  <MDTypography variant="body2" fontWeight="bold">3. Registrar Comprobante</MDTypography>
                   
                   <MDBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 1 }}>
                     <Autocomplete
@@ -7262,13 +7324,63 @@ function EmisionFormatos() {
                       size="small"
                       InputLabelProps={{ shrink: true }}
                     />
+                    {normalizarPartida(clasificadorSeleccionadoRendicion.partida) === '232122' && (
+                      <MDBox sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                        <Autocomplete
+                          fullWidth
+                          options={[{ valor: false, texto: 'No' }, { valor: true, texto: 'Sí' }]}
+                          getOptionLabel={(option) => option.texto}
+                          isOptionEqualToValue={(option, value) => option.valor === value.valor}
+                          value={datosRendicion.consumo_distinto ? { valor: true, texto: 'Sí' } : { valor: false, texto: 'No' }}
+                          onChange={(event, newValue) => {
+                            setDatosRendicion(prev => ({
+                              ...prev,
+                              consumo_distinto: !!newValue?.valor,
+                              fecha_consumo: newValue?.valor ? prev.fecha_consumo : '',
+                            }));
+                          }}
+                          renderInput={(params) => (
+                            <TextField {...params} label="¿La fecha de consumo es distinta a la del comprobante?" required size="small" />
+                          )}
+                        />
+                        {datosRendicion.consumo_distinto && (
+                          <TextField
+                            fullWidth
+                            label="Fecha de consumo"
+                            name="fecha_consumo"
+                            type="date"
+                            value={datosRendicion.fecha_consumo}
+                            onChange={handleChangeRendicion}
+                            required
+                            size="small"
+                            InputLabelProps={{ shrink: true }}
+                            helperText="Esta fecha debe estar escrita en el comprobante. Suma al tope diario de S/ 320 de ese día."
+                          />
+                        )}
+                        {datosRendicion.tipo_viatico === 'HOSPEDAJE' && (
+                          <MDBox sx={{ width: '100%' }}>
+                            <RepartoViatico
+                              monto={parseFloat(datosRendicion.monto) || 0}
+                              valor={datosRendicion.reparto || []}
+                              onChange={(reparto) => setDatosRendicion((prev) => ({ ...prev, reparto }))}
+                              desde={datosRendicion.hosp_desde || ''}
+                              hasta={datosRendicion.hosp_hasta || ''}
+                              onFechas={({ desde, hasta }) => setDatosRendicion((prev) => ({ ...prev, hosp_desde: desde, hosp_hasta: hasta }))}
+                            />
+                          </MDBox>
+                        )}
+                        <MDTypography variant="caption" color="text" sx={{ width: '100%' }}>
+                          Viáticos (alimentación, hospedaje y movilidad local): máximo S/ 320 por día. Si el comprobante indica un consumo de otra fecha, marque Sí e ingrese esa fecha.
+                        </MDTypography>
+                      </MDBox>
+                    )}
                   </MDBox>
 
                   {/* Botón Agregar */}
                   <MDBox sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
                     {(() => {
                       // 🆕 Lógica de deshabilitación más clara
-                      const faltaCamposBasicos = !datosRendicion.tipo_comprobante_id || !datosRendicion.numero_comprobante || !datosRendicion.monto;
+                      const faltaCamposBasicos = !datosRendicion.tipo_comprobante_id || !datosRendicion.numero_comprobante || !datosRendicion.monto || (datosRendicion.consumo_distinto && !datosRendicion.fecha_consumo) || (datosRendicion.tipo_viatico === 'HOSPEDAJE' && !repartoCuadra(datosRendicion.monto, datosRendicion.reparto));
                       const montoInvalido = parseFloat(datosRendicion.monto || 0) <= 0;
                       const faltaProveedor = tipoRendicion !== 'declaracion_jurada' && !datosRendicion.proveedor_id;
                       const superaViaticoDisponible = tipoRendicion === 'viaticos' && totalGastado > limiteDisponible;
@@ -7283,7 +7395,7 @@ function EmisionFormatos() {
                           onClick={handleGuardarRendicion}
                           disabled={deshabilitado}
                         >
-                          ➕ Agregar Comprobante
+                          Agregar Comprobante
                         </MDButton>
                       );
                     })()}
@@ -7304,7 +7416,7 @@ function EmisionFormatos() {
                           <>
                             <MDBox sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                               <MDTypography variant="body2" fontWeight="bold">
-                                📋 Comprobantes Agregados ({totalComprobantes})
+                                Comprobantes Agregados ({totalComprobantes})
                               </MDTypography>
                               <MDButton
                                 variant="outlined"
@@ -7313,10 +7425,24 @@ function EmisionFormatos() {
                                 onClick={handleOrdenarPorFecha}
                                 disabled={guardandoDirecto || totalComprobantes < 2}
                               >
-                                📅 Ordenar por fecha
+                                Ordenar por fecha
                               </MDButton>
                             </MDBox>
                             
+                            {(() => {
+                              const pendientes = obtenerTodosLosComprobantes().filter((c) => c.estado_rendicion === 'RECHAZADO' || c.reparto_solicitado);
+                              if (pendientes.length === 0) return null;
+                              const observados = pendientes.filter((c) => c.estado_rendicion === 'RECHAZADO').length;
+                              const diasPendientes = pendientes.filter((c) => c.reparto_solicitado).length;
+                              return (
+                                <Alert severity="warning" sx={{ mb: 1 }}>
+                                  Tiene {pendientes.length} comprobante(s) por corregir
+                                  {observados > 0 ? `: ${observados} observado(s)` : ''}
+                                  {diasPendientes > 0 ? `${observados > 0 ? ' y' : ':'} ${diasPendientes} con día de cada noche pendiente` : ''}.
+                                  Revise la columna &quot;Aviso&quot; y use el lápiz para corregir.
+                                </Alert>
+                              );
+                            })()}
                             <MDBox className="tabla-responsive">
                               <DataTable
                                 table={{
@@ -7381,6 +7507,39 @@ function EmisionFormatos() {
                                       // eslint-disable-next-line react/prop-types
                                       Cell: ({ value }) =>
                                         Number(value || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                                    },
+                                    {
+                                      Header: 'Aviso',
+                                      accessor: 'estado_rendicion',
+                                      width: '18%',
+                                      disableSortBy: true,
+                                      // eslint-disable-next-line react/prop-types
+                                      Cell: ({ row }) => {
+                                        // eslint-disable-next-line react/prop-types
+                                        const c = row.original;
+                                        const resaltado = comprobanteResaltadoId === c.id;
+                                        let aviso = null;
+                                        if (c.estado_rendicion === 'RECHAZADO') {
+                                          aviso = (
+                                            <>
+                                              <Chip size="small" color="error" label="Observado" />
+                                              <MDTypography variant="caption" color="error" display="block">
+                                                {c.observacion_rechazo || 'Sin motivo indicado'}
+                                              </MDTypography>
+                                            </>
+                                          );
+                                        } else if (c.reparto_solicitado) {
+                                          aviso = <Chip size="small" color="warning" label="Indique el día de cada noche" />;
+                                        }
+                                        return (
+                                          <MDBox sx={{ p: resaltado ? 0.5 : 0, borderRadius: 1, bgcolor: resaltado ? '#fff8c4' : 'transparent', border: resaltado ? '2px solid #f9a825' : 'none' }}>
+                                            {resaltado && (
+                                              <MDTypography variant="caption" fontWeight="bold" display="block">← Corrija este comprobante</MDTypography>
+                                            )}
+                                            {aviso || (!resaltado && <MDTypography variant="caption" color="text">—</MDTypography>)}
+                                          </MDBox>
+                                        );
+                                      },
                                     },
                                     {
                                       Header: 'Acciones',
@@ -7464,20 +7623,18 @@ function EmisionFormatos() {
 
                             {/* Botón Enviar Rendición */}
                             <MDBox sx={{ mt: 2, display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                              <MDButton
-                                variant="gradient"
-                                color="success"
+                              <AppButton
+                                variante="primario"
                                 onClick={() => handleEnviarRendicion(formatoSeleccionadoParaRendir)}
                               >
-                                ✅ Enviar Rendición
-                              </MDButton>
-                              <MDButton
-                                variant="text"
-                                color="dark"
+                                Enviar rendición
+                              </AppButton>
+                              <AppButton
+                                variante="fantasma"
                                 onClick={handleCerrarModalRendicion}
                               >
                                 Cancelar
-                              </MDButton>
+                              </AppButton>
                             </MDBox>
                           </>
                         );
@@ -7488,15 +7645,15 @@ function EmisionFormatos() {
           )}
         </DialogContent>
         <DialogActions>
-          <MDButton onClick={handleCerrarModalRendicion} variant="text" color="dark">
+          <AppButton variante="fantasma" onClick={handleCerrarModalRendicion}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
       {/* 🆕 Dialog para Crear Proveedor */}
       <Dialog open={openCrearProveedor} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarCrearProveedor)()} maxWidth="sm" fullWidth>
-        <DialogTitle>➕ Crear Nuevo Proveedor</DialogTitle>
+        <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <MDBox>
             <MDTypography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>
@@ -7531,7 +7688,7 @@ function EmisionFormatos() {
                 disabled={searchingRucProveedor}
                 sx={{ minWidth: '120px' }}
               >
-                {searchingRucProveedor ? <CircularProgress size={20} /> : '🔍 Buscar'}
+                {searchingRucProveedor ? <CircularProgress size={20} /> : 'Buscar'}
               </MDButton>
             </MDBox>
           </MDBox>
@@ -7583,14 +7740,14 @@ function EmisionFormatos() {
             Cancelar
           </MDButton>
           <MDButton onClick={handleGuardarProveedor} variant="gradient" color="success">
-            💾 Guardar Proveedor
+            Guardar Proveedor
           </MDButton>
         </DialogActions>
       </Dialog>
 
       {/* 🆕 Dialog para Editar Comprobante */}
       <Dialog open={openEditarComprobante} onClose={(evento, motivo) => motivo !== 'backdropClick' && (() => setOpenEditarComprobante(false))()} maxWidth="sm" fullWidth>
-        <DialogTitle>✏️ Editar Comprobante</DialogTitle>
+        <DialogTitle>Editar Comprobante</DialogTitle>
         <DialogContent sx={{ pt: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {comprobanteEditando && (
             <>
@@ -7623,6 +7780,49 @@ function EmisionFormatos() {
                 size="small"
                 InputLabelProps={{ shrink: true }}
               />
+
+              {normalizarPartida(comprobanteEditando?.partida) === '232122' && (
+                <>
+                  <Autocomplete
+                    fullWidth
+                    options={[{ valor: false, texto: 'No' }, { valor: true, texto: 'Sí' }]}
+                    getOptionLabel={(option) => option.texto}
+                    isOptionEqualToValue={(option, value) => option.valor === value.valor}
+                    value={datosEdicion.consumo_distinto ? { valor: true, texto: 'Sí' } : { valor: false, texto: 'No' }}
+                    onChange={(event, newValue) => setDatosEdicion(prev => ({
+                      ...prev,
+                      consumo_distinto: !!newValue?.valor,
+                      fecha_consumo: newValue?.valor ? prev.fecha_consumo : '',
+                    }))}
+                    renderInput={(params) => (
+                      <TextField {...params} label="¿La fecha de consumo es distinta a la del comprobante?" size="small" />
+                    )}
+                  />
+                  {datosEdicion.consumo_distinto && (
+                    <TextField
+                      fullWidth
+                      label="Fecha de consumo *"
+                      type="date"
+                      value={datosEdicion.fecha_consumo}
+                      onChange={(e) => setDatosEdicion(prev => ({ ...prev, fecha_consumo: e.target.value }))}
+                      size="small"
+                      InputLabelProps={{ shrink: true }}
+                      helperText="Debe estar escrita en el comprobante."
+                    />
+                  )}
+                </>
+              )}
+
+              {datosEdicion.tipo_viatico === 'HOSPEDAJE' && (
+                <RepartoViatico
+                  monto={parseFloat(datosEdicion.monto) || 0}
+                  valor={datosEdicion.reparto || []}
+                  onChange={(reparto) => setDatosEdicion((prev) => ({ ...prev, reparto }))}
+                  desde={datosEdicion.hosp_desde || ''}
+                  hasta={datosEdicion.hosp_hasta || ''}
+                  onFechas={({ desde, hasta }) => setDatosEdicion((prev) => ({ ...prev, hosp_desde: desde, hosp_hasta: hasta }))}
+                />
+              )}
 
               {/* Monto */}
               <TextField
@@ -7721,7 +7921,7 @@ function EmisionFormatos() {
             color="success"
             disabled={loadingGuardarEdicion}
           >
-            {loadingGuardarEdicion ? <CircularProgress size={20} /> : '💾 Guardar'}
+            {loadingGuardarEdicion ? <CircularProgress size={20} /> : 'Guardar'}
           </MDButton>
         </DialogActions>
       </Dialog>

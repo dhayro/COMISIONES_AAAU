@@ -19,6 +19,8 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -252,7 +254,7 @@ function GestionCorrelativos() {
         
         Swal.fire({
           icon: 'success',
-          title: '✅ Éxito',
+          title: 'Éxito',
           html: `<p><strong>${response.creados}</strong> correlativos creados</p>
                  <p><strong>${response.actualizados}</strong> ya existían</p>
                  <p><strong>Total usuarios:</strong> ${response.total_usuarios}</p>`,
@@ -286,6 +288,7 @@ function GestionCorrelativos() {
     return usuario ? usuario.nombre : `Usuario ${usuarioId}`;
   };
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -391,7 +394,7 @@ function GestionCorrelativos() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>
           {editingId ? 'Editar Control de Correlativo' : 'Crear Nuevo Control de Correlativo'}
         </DialogTitle>
@@ -485,12 +488,12 @@ function GestionCorrelativos() {
           />
         </DialogContent>
         <DialogActions>
-          <MDButton color="secondary" onClick={handleCloseDialog}>
+          <AppButton variante="secundario" onClick={handleCloseDialog}>
             Cancelar
-          </MDButton>
-          <MDButton color="info" onClick={handleGuardar} disabled={loading}>
+          </AppButton>
+          <AppButton variante="primario" onClick={handleGuardar} disabled={loading}>
             {loading ? <CircularProgress size={24} /> : 'Guardar'}
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 

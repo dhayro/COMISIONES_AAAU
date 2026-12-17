@@ -37,7 +37,7 @@ function collapseItem(theme, ownerState) {
     borderRadius: borderRadius.md,
     cursor: 'pointer',
     userSelect: 'none',
-    whiteSpace: 'nowrap',
+    whiteSpace: 'normal',
     boxShadow: active && !whiteSidenav && !darkMode && !transparentSidenav ? md : 'none',
     [breakpoints.up('xl')]: {
       transition: transitions.create(['box-shadow', 'background-color'], {
@@ -119,7 +119,7 @@ function collapseText(theme, ownerState) {
     '& span': {
       fontWeight: active ? fontWeightRegular : fontWeightLight,
       fontSize: size.sm,
-      lineHeight: 0,
+      lineHeight: 1.3,
     },
   };
 }

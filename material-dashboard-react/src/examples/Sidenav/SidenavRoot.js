@@ -85,6 +85,7 @@ export default styled(Drawer)(({ theme, ownerState }) => {
     '& .MuiDrawer-paper': {
       boxShadow: xxl,
       border: 'none',
+      overflowY: 'auto',
 
       ...(miniSidenav ? drawerCloseStyles() : drawerOpenStyles()),
     },

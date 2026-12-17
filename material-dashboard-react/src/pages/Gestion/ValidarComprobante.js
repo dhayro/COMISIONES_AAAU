@@ -1,5 +1,7 @@
 import MDBadge from 'components/MDBadge';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import Drawer from '@mui/material/Drawer';
 import CloseIcon from '@mui/icons-material/Close';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -809,6 +811,7 @@ function ValidarComprobante() {
     },
   ];
 
+  const pantallaPequenaValidar = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -874,9 +877,9 @@ function ValidarComprobante() {
       </MDBox>
 
       {/* Modal */}
-      <Dialog open={openValidar} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarValidar)()} maxWidth="xl" fullWidth>
+      <Dialog open={openValidar} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarValidar)()} maxWidth="xl" fullWidth fullScreen={pantallaPequenaValidar}>
         <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.3rem' }}>
-          📋 Comprobantes del ANEXO 3
+          Comprobantes del ANEXO 3
         </DialogTitle>
 
         <DialogContent sx={{ pt: 4 }}>
@@ -889,16 +892,16 @@ function ValidarComprobante() {
                 borderLeft: '4px solid #4caf50'
               }}>
                 <MDTypography variant="body2" fontWeight="bold" mb={1}>
-                  👤 Comisionado: {formatoSeleccionado?.usuario_nombre}
+                  Comisionado: {formatoSeleccionado?.usuario_nombre}
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold" mb={1}>
-                  📍 Lugar: {formatoSeleccionado?.lugar}
+                  Lugar: {formatoSeleccionado?.lugar}
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold" mb={1}>
-                  🌍 Ámbito: {formatoSeleccionado?.ambito_nombre}
+                  Ámbito: {formatoSeleccionado?.ambito_nombre}
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold" mb={1.5}>
-                  💰 Monto Total: <span style={{ color: '#4caf50', fontSize: '1.1em' }}>S/. {parseFloat(formatoSeleccionado?.monto_total || 0).toFixed(2)}</span>
+                  Monto Total: <span style={{ color: '#4caf50', fontSize: '1.1em' }}>S/. {parseFloat(formatoSeleccionado?.monto_total || 0).toFixed(2)}</span>
                 </MDTypography>
 
                 {/* Línea separadora */}
@@ -906,7 +909,7 @@ function ValidarComprobante() {
 
                 {/* Datos de Referencia para Validación */}
                 <MDTypography variant="caption" sx={{ fontWeight: 700, color: '#2e7d32', display: 'block', mb: 1 }}>
-                  📋 DATOS DE REFERENCIA PARA VALIDACIÓN:
+                  DATOS DE REFERENCIA PARA VALIDACIÓN:
                 </MDTypography>
                 <MDTypography variant="body2" fontWeight="bold" mb={0.5}>
                   🆔 Tipo de Documento de Identidad del Receptor:
@@ -930,7 +933,7 @@ function ValidarComprobante() {
                   borderBottom: '2px solid #1976d2',
                   paddingBottom: 1
                 }}>
-                  📄 DOCUMENTOS - COMPROBANTES DEL ANEXO 3
+                  DOCUMENTOS - COMPROBANTES DEL ANEXO 3
                 </MDTypography>
 
                 {cargandoComprobantes ? (
@@ -1080,7 +1083,7 @@ function ValidarComprobante() {
                         onClick={validarSeleccionados}
                         sx={{ backgroundColor: '#4caf50 !important', color: 'white !important' }}
                       >
-                        {validandoLote ? '⏳ Validando...' : `✓ Validar ${seleccionados.length} Seleccionados`}
+                        {validandoLote ? '⏳ Validando...' : `Validar ${seleccionados.length} Seleccionados`}
                       </Button>
                       <Button
                         variant="contained"
@@ -1088,7 +1091,7 @@ function ValidarComprobante() {
                         onClick={imprimirValidadosMasivo}
                         sx={{ backgroundColor: '#1976d2 !important', color: 'white !important' }}
                       >
-                        🖨️ Imprimir validados ({comprobantesExistentes.filter((c) => c.estado_rendicion === 'VALIDADO').length})
+                        Imprimir validados ({comprobantesExistentes.filter((c) => c.estado_rendicion === 'VALIDADO').length})
                       </Button>
                     </MDBox>
 
@@ -1096,7 +1099,7 @@ function ValidarComprobante() {
                     {resultadoLote && resultadoLote.length > 0 && (
                       <MDBox sx={{ mt: 3, p: 2, backgroundColor: '#f0f0f0', borderRadius: 1 }}>
                         <MDTypography variant="h6" fontWeight="bold" mb={2}>
-                          📋 Reporte de Validaciones ({resultadoLote.length})
+                          Reporte de Validaciones ({resultadoLote.length})
                         </MDTypography>
 
                         {resultadoLote.map((item, idx) => (
@@ -1119,7 +1122,7 @@ function ValidarComprobante() {
                             onClick={() => imprimirReporteLote()}
                             sx={{ backgroundColor: '#d32f2f !important', color: 'white !important' }}
                           >
-                            🖨️ Imprimir Reporte (Página x Comprobante)
+                            Imprimir Reporte (Página x Comprobante)
                           </Button>
                           <Button
                             variant="outlined"
@@ -1139,16 +1142,16 @@ function ValidarComprobante() {
         </DialogContent>
 
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={handleCerrarValidar} variant="contained" color="primary" sx={{ color: 'white !important' }}>
+          <AppButton variante="fantasma" onClick={handleCerrarValidar}>
             Cerrar
-          </Button>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
       {/* Modal Validación SUNAT */}
-      <Dialog open={openValidacionSunat} onClose={(evento, motivo) => motivo !== 'backdropClick' && (cerrarValidacionSunat)()} maxWidth="md" fullWidth>
+      <Dialog open={openValidacionSunat} onClose={(evento, motivo) => motivo !== 'backdropClick' && (cerrarValidacionSunat)()} maxWidth="md" fullWidth fullScreen={pantallaPequenaValidar}>
         <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.2rem', backgroundColor: '#f5f5f5' }}>
-          📋 Validación en SUNAT
+          Validación en SUNAT
         </DialogTitle>
 
         <DialogContent sx={{ pt: 4 }}>
@@ -1259,7 +1262,7 @@ function ValidarComprobante() {
                     }
                   }}
                 >
-                  🖨️ Imprimir
+                  Imprimir
                 </Button>
               </Box>
 
@@ -1309,9 +1312,9 @@ function ValidarComprobante() {
         </DialogContent>
 
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={cerrarValidacionSunat} variant="contained" color="primary" sx={{ color: 'white !important' }}>
+          <AppButton variante="fantasma" onClick={cerrarValidacionSunat}>
             Cerrar
-          </Button>
+          </AppButton>
         </DialogActions>
       </Dialog>
 

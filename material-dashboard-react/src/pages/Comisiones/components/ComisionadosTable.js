@@ -17,6 +17,7 @@ import MDTypography from 'components/MDTypography';
 import MDInput from 'components/MDInput';
 import MDButton from 'components/MDButton';
 import apiService from 'services/api';
+import SelectBuscador from 'components/SelectBuscador';
 
 function ComisionadosTable({ comisionId, comisionados, onComisionadosChange }) {
   const [usuarios, setUsuarios] = useState([]);
@@ -181,52 +182,30 @@ function ComisionadosTable({ comisionId, comisionados, onComisionadosChange }) {
                 <MDTypography variant="caption" fontWeight="bold" mb={1} display="block">
                   Usuario *
                 </MDTypography>
-                <select
-                  name="usuario_id"
+                <SelectBuscador
                   value={formComisionado.usuario_id}
-                  onChange={handleInputChange}
+                  onChange={(v) => handleInputChange({ target: { name: 'usuario_id', value: v } })}
+                  options={usuarios.map((u) => ({ value: u.id, label: u.nombre }))}
+                  placeholder="Seleccionar usuario"
                   required
-                  style={{
-                    width: '100%',
-                    padding: '8px',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  <option value="">Seleccionar usuario</option>
-                  {usuarios.map((usuario) => (
-                    <option key={usuario.id} value={usuario.id}>
-                      {usuario.nombre}
-                    </option>
-                  ))}
-                </select>
+                  fullWidth
+                  size="small"
+                />
               </Grid>
 
               <Grid item xs={12} sm={6}>
                 <MDTypography variant="caption" fontWeight="bold" mb={1} display="block">
                   Clasificador *
                 </MDTypography>
-                <select
-                  name="clasificador_id"
+                <SelectBuscador
                   value={formComisionado.clasificador_id}
-                  onChange={handleInputChange}
+                  onChange={(v) => handleInputChange({ target: { name: 'clasificador_id', value: v } })}
+                  options={clasificadores.map((c) => ({ value: c.id, label: `${c.partida} - ${c.nombre}` }))}
+                  placeholder="Seleccionar clasificador"
                   required
-                  style={{
-                    width: '100%',
-                    padding: '8px',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  <option value="">Seleccionar clasificador</option>
-                  {clasificadores.map((clasificador) => (
-                    <option key={clasificador.id} value={clasificador.id}>
-                      {clasificador.partida} - {clasificador.nombre}
-                    </option>
-                  ))}
-                </select>
+                  fullWidth
+                  size="small"
+                />
               </Grid>
 
               <Grid item xs={12} sm={3}>

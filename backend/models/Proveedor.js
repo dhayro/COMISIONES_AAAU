@@ -17,13 +17,14 @@ class Proveedor {
         telefono,
         email,
         contacto_nombre,
+        es_grifo,
       } = datos;
 
       const [result] = await connection.query(
-        `INSERT INTO proveedores 
-         (razon_social, ruc_dni, tipo_documento, direccion, telefono, email, contacto_nombre, activo) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
-        [razon_social, ruc_dni, tipo_documento, direccion || null, telefono || null, email || null, contacto_nombre || null]
+        `INSERT INTO proveedores
+         (razon_social, ruc_dni, tipo_documento, direccion, telefono, email, contacto_nombre, es_grifo, activo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        [razon_social, ruc_dni, tipo_documento, direccion || null, telefono || null, email || null, contacto_nombre || null, es_grifo ? 1 : 0]
       );
 
       logger.info(`✅ Proveedor creado: ${razon_social} (${ruc_dni})`);
@@ -101,6 +102,10 @@ class Proveedor {
         params.push(filtros.tipo_documento);
       }
 
+      if (filtros.soloGrifos) {
+        query += ` AND es_grifo = 1`;
+      }
+
       query += ` ORDER BY razon_social`;
 
       const [rows] = await connection.query(query, params);
@@ -129,6 +134,7 @@ class Proveedor {
         'telefono',
         'email',
         'contacto_nombre',
+        'es_grifo',
         'activo',
       ];
 
@@ -138,7 +144,7 @@ class Proveedor {
       Object.keys(datos).forEach((key) => {
         if (actualizables.includes(key)) {
           query += `${key} = ?, `;
-          values.push(datos[key]);
+          values.push(key === 'es_grifo' ? (datos[key] ? 1 : 0) : datos[key]);
         }
       });
 

@@ -11,7 +11,6 @@ import {
   Card,
   IconButton,
   Tooltip,
-  MenuItem,
   Autocomplete,
   Box,
 } from '@mui/material';
@@ -31,6 +30,8 @@ import InputAdornment from '@mui/material/InputAdornment';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDBadge from 'components/MDBadge';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
@@ -39,6 +40,7 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import PdfUploadDialog from 'components/PdfUploadDialog';
 import api, { API_BASE_URL } from 'services/api';
+import SelectBuscador from 'components/SelectBuscador';
 
 // Formato monetario peruano (sin prefijo de moneda)
 const montoPeru = (valor) =>
@@ -546,7 +548,7 @@ function GestionCertificacionesCredito() {
             }));
 
             Swal.fire({
-              title: '✅ PDF Procesado',
+              title: 'PDF Procesado',
               html: `
                 <div style="text-align: left;">
                   <p><strong>Datos extraídos:</strong></p>
@@ -564,7 +566,7 @@ function GestionCertificacionesCredito() {
           } catch (err) {
             console.error('Error extrayendo datos:', err);
             Swal.fire({
-              title: '❌ Error',
+              title: 'Error',
               text: `Error procesando PDF: ${err.message}`,
               icon: 'error'
             });
@@ -958,7 +960,7 @@ function GestionCertificacionesCredito() {
           </head>
           <body>
             <div class="header">
-              <h2>📄 ${certificacion.numero_documento}</h2>
+              <h2>${certificacion.numero_documento}</h2>
               <p>Nota: ${certificacion.nota}</p>
               <p>Mes: ${certificacion.mes}</p>
             </div>
@@ -1310,6 +1312,7 @@ function GestionCertificacionesCredito() {
     },
   ];
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -1400,18 +1403,13 @@ function GestionCertificacionesCredito() {
               <MDBox p={2}>
 
                 <MDBox display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} alignItems={{ xs: 'stretch', md: 'flex-end' }} flexWrap="wrap">
-                  <TextField
+                  <SelectBuscador
                     label="Filtrar por Ámbito"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <FilterListIcon sx={{ color: '#1A73E8' }} />
-                        </InputAdornment>
-                      ),
-                    }}
-                    select
+                    placeholder="Todos los Ámbitos"
+                    InputLabelProps={{ shrink: true }}
                     value={filtroAmbito || ''}
-                    onChange={(e) => setFiltroAmbito(e.target.value || null)}
+                    onChange={(v) => setFiltroAmbito(v || null)}
+                    options={obtenerAmbितosConCertificaciones().map((ambito) => ambito.nombre_corto)}
                     size="small"
                     sx={{
                       minWidth: 240,
@@ -1425,29 +1423,15 @@ function GestionCertificacionesCredito() {
                       '& .MuiInputLabel-root': { color: '#1A73E8', fontWeight: 600 },
                       '& .MuiInputLabel-root.Mui-focused': { color: '#1557b0' },
                     }}
-                  >
-                    <MenuItem value="">
-                      <em>Todos los Ámbitos</em>
-                    </MenuItem>
-                    {obtenerAmbितosConCertificaciones().map((ambito) => (
-                      <MenuItem key={ambito.id} value={ambito.nombre_corto}>
-                        {ambito.nombre_corto}
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                  />
 
-                  <TextField
+                  <SelectBuscador
                     label="Filtrar por Estado"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <FilterListIcon sx={{ color: '#1A73E8' }} />
-                        </InputAdornment>
-                      ),
-                    }}
-                    select
+                    placeholder="Todos los Estados"
+                    InputLabelProps={{ shrink: true }}
                     value={filtroEstado}
-                    onChange={(e) => setFiltroEstado(e.target.value)}
+                    onChange={(v) => setFiltroEstado(v || '')}
+                    options={['PENDIENTE', 'APROBADO', 'RECHAZADO']}
                     size="small"
                     sx={{
                       minWidth: 240,
@@ -1461,14 +1445,7 @@ function GestionCertificacionesCredito() {
                       '& .MuiInputLabel-root': { color: '#1A73E8', fontWeight: 600 },
                       '& .MuiInputLabel-root.Mui-focused': { color: '#1557b0' },
                     }}
-                  >
-                    <MenuItem value="">
-                      <em>Todos los Estados</em>
-                    </MenuItem>
-                    <MenuItem value="PENDIENTE">PENDIENTE</MenuItem>
-                    <MenuItem value="APROBADO">APROBADO</MenuItem>
-                    <MenuItem value="RECHAZADO">RECHAZADO</MenuItem>
-                  </TextField>
+                  />
 
                   <MDButton
                     variant="gradient"
@@ -1524,7 +1501,7 @@ function GestionCertificacionesCredito() {
         <MDBox p={3}>{certificacionVer && renderVerCertificacion(certificacionVer)}</MDBox>
       </Drawer>
       {/* Dialog para crear/editar certificación */}
-      <Dialog 
+      <Dialog fullScreen={pantallaPequena} 
         open={openDialog} 
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} 
         maxWidth={false}
@@ -1585,20 +1562,21 @@ function GestionCertificacionesCredito() {
             fullWidth
             InputLabelProps={{ shrink: true }}
           />
-          <TextField
+          <SelectBuscador
             label="Estado de Certificación"
             name="estado_certificacion"
             value={formData.estado_certificacion}
-            onChange={handleChange}
-            select
+            onChange={(v) => handleChange({ target: { name: 'estado_certificacion', value: v } })}
+            options={[
+              { value: 'PENDIENTE', label: 'Pendiente' },
+              { value: 'APROBADO', label: 'Aprobado' },
+              { value: 'APROBADA', label: 'Aprobada' },
+              { value: 'RECHAZADO', label: 'Rechazado' },
+              { value: 'RECHAZADA', label: 'Rechazada' },
+            ]}
+            disableClearable
             fullWidth
-          >
-            <MenuItem value="PENDIENTE">Pendiente</MenuItem>
-            <MenuItem value="APROBADO">Aprobado</MenuItem>
-            <MenuItem value="APROBADA">Aprobada</MenuItem>
-            <MenuItem value="RECHAZADO">Rechazado</MenuItem>
-            <MenuItem value="RECHAZADA">Rechazada</MenuItem>
-          </TextField>
+          />
           <TextField
             label="Tipo de Documento"
             name="tipo_documento"
@@ -1723,13 +1701,13 @@ function GestionCertificacionesCredito() {
               backgroundColor: '#f5f5f5' 
             }}>
               <MDTypography variant="h6" fontWeight="bold" mb={1}>
-                📄 Vista Previa PDF
+                Vista Previa PDF
               </MDTypography>
               
               {pdfRutaActual ? (
                 <>
                   <MDTypography variant="caption" color="success" mb={1} fontWeight="bold">
-                    ✅ PDF Cargado: {pdfNombreActual}
+                    PDF Cargado: {pdfNombreActual}
                   </MDTypography>
                   
                   {/* Vista previa del PDF - Iframe para visualizar */}
@@ -1762,7 +1740,7 @@ function GestionCertificacionesCredito() {
                     sx={{ mb: 1 }}
                     disabled={loading}
                   >
-                    👁️ Ver PDF en Nueva Ventana
+                    Ver PDF en Nueva Ventana
                   </MDButton>
 
                   {/* Botones para procesar y subir nuevo */}
@@ -1783,7 +1761,7 @@ function GestionCertificacionesCredito() {
                     onClick={() => setOpenPdfDialog(true)}
                     fullWidth
                   >
-                    📤 Subir Nuevo PDF
+                    Subir Nuevo PDF
                   </MDButton>
                 </>
               ) : (
@@ -1817,7 +1795,7 @@ function GestionCertificacionesCredito() {
                     fullWidth
                     sx={{ mt: 2 }}
                   >
-                    📤 Cargar PDF
+                    Cargar PDF
                   </MDButton>
                 </>
               )}
@@ -1825,7 +1803,7 @@ function GestionCertificacionesCredito() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancelar</Button>
+          <AppButton variante="fantasma" onClick={handleCloseDialog}>Cancelar</AppButton>
           <Button 
             onClick={handleSave} 
             variant="contained" 
@@ -1843,7 +1821,7 @@ function GestionCertificacionesCredito() {
       </Dialog>
 
       {/* Dialog para formatos afectados a la certificación */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openFormatosDialog}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseFormatosDialog)()}
         maxWidth={false}
@@ -1922,14 +1900,14 @@ function GestionCertificacionesCredito() {
           )}
         </DialogContent>
         <DialogActions sx={{ padding: '16px 24px', borderTop: '1px solid #e0e0e0', backgroundColor: '#fafafa' }}>
-          <MDButton onClick={handleCloseFormatosDialog} variant="outlined" color="secondary">
+          <AppButton variante="secundario" onClick={handleCloseFormatosDialog}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
       {/* Dialog para partidas de un formato afectado */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openFormatoDetalleDialog}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCerrarFormatoDetalle)()}
         maxWidth="md"
@@ -1998,14 +1976,14 @@ function GestionCertificacionesCredito() {
           )}
         </DialogContent>
         <DialogActions sx={{ padding: '16px 24px', borderTop: '1px solid #e0e0e0', backgroundColor: '#fafafa' }}>
-          <MDButton onClick={handleCerrarFormatoDetalle} variant="outlined" color="secondary">
+          <AppButton variante="secundario" onClick={handleCerrarFormatoDetalle}>
             Cerrar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 
       {/* Dialog para detalles de certificación */}
-      <Dialog
+      <Dialog fullScreen={pantallaPequena}
         open={openDetallesDialog}
         onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDetallesDialog)()}
         maxWidth="lg"

@@ -11,7 +11,10 @@ import {
   Tooltip,
   Button,
   Box,
+  Checkbox,
+  FormControlLabel,
 } from '@mui/material';
+import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -19,6 +22,8 @@ import SearchIcon from '@mui/icons-material/Search';
 import Swal from 'sweetalert2';
 import MDBox from 'components/MDBox';
 import MDButton from 'components/MDButton';
+import AppButton from 'components/AppButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MDTypography from 'components/MDTypography';
 import DashboardLayout from 'examples/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'examples/Navbars/DashboardNavbar';
@@ -39,6 +44,7 @@ function GestionProveedor() {
     direccion: '',
     telefono: '',
     email: '',
+    es_grifo: false,
   });
 
   useEffect(() => {
@@ -167,6 +173,7 @@ function GestionProveedor() {
         direccion: proveedor.direccion || '',
         telefono: proveedor.telefono || '',
         email: proveedor.email || '',
+        es_grifo: Boolean(proveedor.es_grifo),
       });
     } else {
       setEditingId(null);
@@ -176,6 +183,7 @@ function GestionProveedor() {
         direccion: '',
         telefono: '',
         email: '',
+        es_grifo: false,
       });
     }
     setOpenDialog(true);
@@ -189,6 +197,7 @@ function GestionProveedor() {
       direccion: '',
       telefono: '',
       email: '',
+      es_grifo: false,
     });
     setEditingId(null);
   };
@@ -322,6 +331,22 @@ function GestionProveedor() {
     direccion: proveedor.direccion,
     email: proveedor.email,
     telefono: proveedor.telefono,
+    grifo: proveedor.es_grifo ? (
+      <MDBox
+        component="span"
+        display="inline-flex"
+        alignItems="center"
+        gap={0.5}
+        px={1}
+        py={0.25}
+        borderRadius="md"
+        sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', fontSize: '0.72rem', fontWeight: 600 }}
+      >
+        <LocalGasStationIcon sx={{ fontSize: 14 }} /> GRIFO
+      </MDBox>
+    ) : (
+      ''
+    ),
     acciones: (
       <MDBox display="flex" gap={1}>
         <Tooltip title="Editar">
@@ -343,14 +368,16 @@ function GestionProveedor() {
   }));
 
   const columns = [
-    { Header: 'Nombre', accessor: 'nombre', width: '25%' },
-    { Header: 'RUC/DNI', accessor: 'ruc', width: '12%' },
-    { Header: 'Dirección', accessor: 'direccion', width: '25%' },
-    { Header: 'Email', accessor: 'email', width: '18%' },
+    { Header: 'Nombre', accessor: 'nombre', width: '24%' },
+    { Header: 'RUC/DNI', accessor: 'ruc', width: '11%' },
+    { Header: 'Grifo', accessor: 'grifo', width: '8%' },
+    { Header: 'Dirección', accessor: 'direccion', width: '22%' },
+    { Header: 'Email', accessor: 'email', width: '15%' },
     { Header: 'Teléfono', accessor: 'telefono', width: '12%' },
     { Header: 'Acciones', accessor: 'acciones', disableSortBy: true, align: 'center', width: '8%' },
   ];
 
+  const pantallaPequena = useMediaQuery('(max-width:600px)');
   return (
     <DashboardLayout>
       <DashboardNavbar />
@@ -407,7 +434,7 @@ function GestionProveedor() {
       </MDBox>
 
       {/* Dialog para crear/editar */}
-      <Dialog open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
+      <Dialog fullScreen={pantallaPequena} open={openDialog} onClose={(evento, motivo) => motivo !== 'backdropClick' && (handleCloseDialog)()} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>
         <DialogContent sx={{ pt: 4, pb: 2 }}>
           {/* Búsqueda por RUC/DNI - solo en creación */}
@@ -538,14 +565,52 @@ function GestionProveedor() {
               },
             }}
           />
+          <MDBox
+            mt={2}
+            px={1.5}
+            py={0.5}
+            borderRadius="lg"
+            sx={{
+              border: `1px solid ${formData.es_grifo ? '#66bb6a' : '#e0e0e0'}`,
+              bgcolor: formData.es_grifo ? '#f1f8e9' : 'transparent',
+            }}
+          >
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={Boolean(formData.es_grifo)}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, es_grifo: e.target.checked }))}
+                  // El tema solo dibuja el check en color primario: se pinta aquí en verde.
+                  sx={{
+                    '& .MuiSvgIcon-root': { borderColor: '#9e9e9e' },
+                    '&.Mui-checked .MuiSvgIcon-root': {
+                      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1 22 22'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M6 10l3 3l6-6'/%3e%3c/svg%3e"), linear-gradient(#43a047, #43a047)`,
+                      borderColor: '#43a047',
+                    },
+                  }}
+                />
+              }
+              label={
+                <MDBox display="flex" alignItems="center" gap={0.75}>
+                  <LocalGasStationIcon fontSize="small" sx={{ color: '#43a047' }} />
+                  <MDTypography variant="button" fontWeight="medium">
+                    Es proveedor de grifo (combustible)
+                  </MDTypography>
+                </MDBox>
+              }
+            />
+            <MDTypography variant="caption" color="text" display="block" sx={{ ml: 4, mt: -0.5, mb: 0.5 }}>
+              Solo los proveedores marcados aparecen al registrar un vale de combustible.
+            </MDTypography>
+          </MDBox>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <MDButton variant="outlined" color="secondary" onClick={handleCloseDialog}>
+          <AppButton variante="secundario" onClick={handleCloseDialog}>
             Cancelar
-          </MDButton>
-          <MDButton variant="contained" color="info" onClick={handleGuardar}>
+          </AppButton>
+          <AppButton variante="primario" onClick={handleGuardar}>
             Guardar
-          </MDButton>
+          </AppButton>
         </DialogActions>
       </Dialog>
 

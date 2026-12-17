@@ -49,6 +49,8 @@ class Rendicion {
         proveedor_id,
         numero_comprobante,
         fecha_comprobante,
+        fecha_consumo,
+        consumo_distinto,
         monto,
         tipo_viatitico,
         orden,
@@ -57,8 +59,8 @@ class Rendicion {
       const [result] = await connection.query(
         `INSERT INTO rendiciones 
          (formato_emision_id, formato_emisiones_detalles_id, tipo_comprobante_id, proveedor_id, 
-          numero_comprobante, fecha_comprobante, monto, tipo_viatitico, estado_rendicion, orden) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?)`,
+          numero_comprobante, fecha_comprobante, fecha_consumo, consumo_distinto, monto, tipo_viatitico, estado_rendicion, orden) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?)`,
         [
           formato_emision_id || null,
           formato_emisiones_detalles_id,
@@ -66,6 +68,8 @@ class Rendicion {
           proveedor_id || null,
           numero_comprobante || null,
           fecha_comprobante || null,
+          fecha_consumo || null,
+          consumo_distinto ? 1 : 0,
           monto || 0,
           tipo_viatitico || null,
           orden || Date.now(),
@@ -212,6 +216,8 @@ class Rendicion {
         'proveedor_id',
         'numero_comprobante',
         'fecha_comprobante',
+        'fecha_consumo',
+        'consumo_distinto',
         'monto',
         'tipo_viatitico',
         'estado_rendicion',

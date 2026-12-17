@@ -66,6 +66,9 @@ const GestionCertificacionesFormatos = lazy(() => import('pages/Gestion/GestionC
 // Páginas de Reportes
 const ReportePresupuestos = lazy(() => import('pages/Reportes/ReportePresupuestos'));
 const ReportePresupuestoPendiente = lazy(() => import('pages/Reportes/ReportePresupuestoPendiente'));
+const ReporteTransparenciaViaticos = lazy(() => import('pages/Reportes/ReporteTransparenciaViaticos'));
+const EmisionesViaticos = lazy(() => import('pages/Reportes/EmisionesViaticos'));
+const ControlViaticos = lazy(() => import('pages/Reportes/ControlViaticos'));
 
 // Páginas de Aprobaciones
 const GestionAprobaciones = lazy(() => import('pages/Aprobaciones/GestionAprobaciones'));
@@ -73,10 +76,48 @@ const GestionAprobaciones = lazy(() => import('pages/Aprobaciones/GestionAprobac
 // Página de Calendario
 const Calendario = lazy(() => import('pages/Calendario/Calendario'));
 
-// Página de Test
+// Páginas de Vehículos (papeletas de salida)
+const PapeletasSalida = lazy(() => import('pages/Vehiculos/PapeletasSalida'));
+const GestionVehiculos = lazy(() => import('pages/Vehiculos/GestionVehiculos'));
+const GestionCombustibles = lazy(() => import('pages/Vehiculos/GestionCombustibles'));
+const CorrelativosPapeletas = lazy(() => import('pages/Vehiculos/CorrelativosPapeletas'));
 
 // @mui icons
 import Icon from '@mui/material/Icon';
+
+const RUTA_PAPELETAS = {
+  type: 'collapse',
+  name: 'Papeletas de salida',
+  key: 'vehiculos-papeletas',
+  icon: <Icon fontSize="small">directions_car</Icon>,
+  route: '/vehiculos/papeletas',
+  component: <PapeletasSalida />,
+};
+const RUTA_GESTION_VEHICULOS = {
+  type: 'collapse',
+  name: 'Gestión de vehículos',
+  key: 'vehiculos-gestion',
+  icon: <Icon fontSize="small">local_gas_station</Icon>,
+  route: '/vehiculos/gestion',
+  component: <GestionVehiculos />,
+};
+const RUTA_COMBUSTIBLES = {
+  type: 'collapse',
+  name: 'Combustibles y lubricantes',
+  key: 'vehiculos-combustibles',
+  icon: <Icon fontSize="small">oil_barrel</Icon>,
+  route: '/vehiculos/combustibles',
+  component: <GestionCombustibles />,
+};
+const RUTA_CORRELATIVOS_PAPELETAS = {
+  type: 'collapse',
+  name: 'Correlativos papeleta/vale',
+  key: 'vehiculos-correlativos',
+  icon: <Icon fontSize="small">pin</Icon>,
+  route: '/vehiculos/correlativos',
+  component: <CorrelativosPapeletas />,
+};
+const TITULO_VEHICULOS = { type: 'title', title: 'Vehículos', key: 'vehiculos-title' };
 
 /**
  * Función para filtrar rutas según el rol del usuario
@@ -141,6 +182,22 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/reportes/presupuestos-pendientes',
         component: <ReportePresupuestoPendiente />,
       },
+    {
+      type: 'collapse',
+      name: 'Transparencia Viáticos',
+      key: 'reporte-transparencia-viaticos',
+      icon: <Icon fontSize="small">account_balance</Icon>,
+      route: '/reportes/transparencia-viaticos',
+      component: <ReporteTransparenciaViaticos />,
+    },
+    {
+      type: 'collapse',
+      name: 'Emisiones Viáticos',
+      key: 'reporte-emisiones-viaticos',
+      icon: <Icon fontSize="small">receipt_long</Icon>,
+      route: '/reportes/emisiones-viaticos',
+      component: <EmisionesViaticos />,
+    },
       { type: 'title', title: 'Seguimiento', key: 'seguimiento-title' },
       {
         type: 'collapse',
@@ -158,6 +215,8 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/seguimiento/vencimientos',
         component: <SeguimientoVencimientos />,
         },
+      TITULO_VEHICULOS,
+      RUTA_PAPELETAS,
     );
     return rutasFiltradas;
   }
@@ -199,6 +258,8 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/calendario',
         component: <Calendario />,
       },
+      TITULO_VEHICULOS,
+      RUTA_PAPELETAS,
     );
     return rutasFiltradas;
   }
@@ -247,6 +308,30 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/gestion/certificaciones-formatos',
         component: <GestionCertificacionesFormatos />,
       },
+      {
+        type: 'collapse',
+        name: 'Tipos de Comprobante',
+        key: 'gestion-tipo-comprobante',
+        icon: <Icon fontSize="small">receipt</Icon>,
+        route: '/gestion/tipo-comprobante',
+        component: <GestionTipoComprobante />,
+      },
+      {
+        type: 'collapse',
+        name: 'Proveedores',
+        key: 'gestion-proveedores',
+        icon: <Icon fontSize="small">local_shipping</Icon>,
+        route: '/gestion/proveedores',
+        component: <GestionProveedor />,
+      },
+      {
+        type: 'collapse',
+        name: 'Feriados',
+        key: 'gestion-feriados',
+        icon: <Icon fontSize="small">event_busy</Icon>,
+        route: '/gestion/feriados',
+        component: <GestionFeriados />,
+      },
       { type: 'title', title: 'Reportes', key: 'reportes-title' },
       {
         type: 'collapse',
@@ -264,7 +349,31 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/reportes/presupuestos-pendientes',
         component: <ReportePresupuestoPendiente />,
       },
+    {
+      type: 'collapse',
+      name: 'Transparencia Viáticos',
+      key: 'reporte-transparencia-viaticos',
+      icon: <Icon fontSize="small">account_balance</Icon>,
+      route: '/reportes/transparencia-viaticos',
+      component: <ReporteTransparenciaViaticos />,
+    },
+    {
+      type: 'collapse',
+      name: 'Emisiones Viáticos',
+      key: 'reporte-emisiones-viaticos',
+      icon: <Icon fontSize="small">receipt_long</Icon>,
+      route: '/reportes/emisiones-viaticos',
+      component: <EmisionesViaticos />,
+    },
       { type: 'title', title: 'Seguimiento', key: 'seguimiento-title' },
+    {
+      type: 'collapse',
+      name: 'Control de Viáticos',
+      key: 'reporte-control-viaticos',
+      icon: <Icon fontSize="small">fact_check</Icon>,
+      route: '/reportes/control-viaticos',
+      component: <ControlViaticos />,
+    },
       {
         type: 'collapse',
         name: 'Calendario',
@@ -281,6 +390,10 @@ function filtrarRutasPorRol(rolUsuario) {
         route: '/seguimiento/vencimientos',
         component: <SeguimientoVencimientos />,
         },
+      TITULO_VEHICULOS,
+      RUTA_PAPELETAS,
+      RUTA_GESTION_VEHICULOS,
+      RUTA_COMBUSTIBLES,
     );
     return rutasFiltradas;
   }
@@ -456,11 +569,35 @@ const allRoutes = [
     route: '/reportes/presupuestos-pendientes',
     component: <ReportePresupuestoPendiente />,
   },
+{
+  type: 'collapse',
+  name: 'Transparencia Viáticos',
+  key: 'reporte-transparencia-viaticos',
+  icon: <Icon fontSize="small">account_balance</Icon>,
+  route: '/reportes/transparencia-viaticos',
+  component: <ReporteTransparenciaViaticos />,
+},
+{
+  type: 'collapse',
+  name: 'Emisiones Viáticos',
+  key: 'reporte-emisiones-viaticos',
+  icon: <Icon fontSize="small">receipt_long</Icon>,
+  route: '/reportes/emisiones-viaticos',
+  component: <EmisionesViaticos />,
+},
   {
     type: 'title',
     title: 'Seguimiento',
     key: 'seguimiento-title',
   },
+{
+  type: 'collapse',
+  name: 'Control de Viáticos',
+  key: 'reporte-control-viaticos',
+  icon: <Icon fontSize="small">fact_check</Icon>,
+  route: '/reportes/control-viaticos',
+  component: <ControlViaticos />,
+},
   {
     type: 'collapse',
     name: 'Aprobaciones',
@@ -485,6 +622,11 @@ const allRoutes = [
     route: '/calendario',
     component: <Calendario />,
   },
+  TITULO_VEHICULOS,
+  RUTA_PAPELETAS,
+  RUTA_GESTION_VEHICULOS,
+  RUTA_COMBUSTIBLES,
+  RUTA_CORRELATIVOS_PAPELETAS,
 ];
 
 // Exportar la función para filtrar rutas y las rutas completas

@@ -44,6 +44,7 @@ import { AuthProvider, useAuth } from 'context/AuthContext';
 import Login from 'pages/Login';
 import ProtectedRoute from 'components/ProtectedRoute';
 import CambiarPassword from 'pages/CambiarPassword';
+import MiPerfil from 'pages/Perfil/MiPerfil';
 import NuevaComision from 'pages/Comisiones/NuevaComision';
 import DetallesComision from 'pages/Comisiones/DetallesComision';
 import TestSunat from 'pages/Test/TestSunat';
@@ -167,7 +168,7 @@ function AppContent() {
 
   const configsButton = (
     <MDBox
-      display="flex"
+      display={{ xs: 'none', md: 'flex' }}
       justifyContent="center"
       alignItems="center"
       width="3.25rem"
@@ -251,6 +252,7 @@ function AppContent() {
           {getDynamicRoutes()}
           <Route path="/test/sunat" element={<TestSunat />} />
           <Route path="/cambiar-password" element={<ProtectedRoute><CambiarPassword /></ProtectedRoute>} />
+          <Route path="/perfil" element={<ProtectedRoute><MiPerfil /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/dashboard" />} />
           </Routes>
         </Suspense>
@@ -280,6 +282,7 @@ function AppContent() {
         {getDynamicRoutes()}
         <Route path="/test/sunat" element={<TestSunat />} />
         <Route path="/cambiar-password" element={<ProtectedRoute><CambiarPassword /></ProtectedRoute>} />
+          <Route path="/perfil" element={<ProtectedRoute><MiPerfil /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/dashboard" />} />
         </Routes>
       </Suspense>
