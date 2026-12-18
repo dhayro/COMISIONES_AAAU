@@ -150,15 +150,17 @@ function ReporteTransparenciaViaticos() {
       <DashboardNavbar />
       <MDBox py={3}>
         <Card>
-          <MDBox p={3}>
-            <MDTypography variant="h5">Reporte para Portal de Transparencia — Viáticos</MDTypography>
-            <MDTypography variant="button" color="text">
+          <MDBox mx={2} mt={-3} py={3} px={2} variant="gradient" bgColor="info" borderRadius="lg" coloredShadow="info">
+            <MDTypography variant="h6" color="white" fontWeight="medium" sx={{ textTransform: 'uppercase' }}>
+              Reporte para Portal de Transparencia — Viáticos
+            </MDTypography>
+            <MDTypography variant="button" color="white" opacity={0.8}>
               Formatos de viáticos con N° SIAF asignado, por fecha de emisión. El autorizador es el vigente del ámbito en esa fecha.
               Marque como enviados los que ya subió al portal; el Excel de pendientes solo trae los que faltan.
             </MDTypography>
           </MDBox>
 
-          <MDBox px={3} pb={2}>
+          <MDBox px={3} pt={3} pb={2}>
             <Grid container spacing={2} alignItems="center">
               <Grid item xs={12} md={2.5}>
                 <TextField fullWidth size="small" type="date" label="Fecha inicio" value={desde} onChange={(e) => setDesde(e.target.value)} InputLabelProps={{ shrink: true }} />

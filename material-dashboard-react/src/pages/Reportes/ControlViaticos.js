@@ -366,15 +366,17 @@ function ControlViaticos() {
       <DashboardNavbar />
       <MDBox py={3}>
         <Card>
-          <MDBox p={3}>
-            <MDTypography variant="h5">Control de viáticos</MDTypography>
-            <MDTypography variant="button" color="text">
+          <MDBox mx={2} mt={-3} py={3} px={2} variant="gradient" bgColor="info" borderRadius="lg" coloredShadow="info">
+            <MDTypography variant="h6" color="white" fontWeight="medium" sx={{ textTransform: 'uppercase' }}>
+              Control de viáticos
+            </MDTypography>
+            <MDTypography variant="button" color="white" opacity={0.8}>
               Un formato por fila, según su fecha de creación. Con el ojo se ve el detalle: la suma de cada día frente al tope
               de S/ {soles(tope)} y los comprobantes de ese día.
             </MDTypography>
           </MDBox>
 
-          <MDBox px={3} pb={2}>
+          <MDBox px={3} pt={3} pb={2}>
             <Grid container spacing={2} alignItems="center">
               <Grid item xs={6} md={2.5}>
                 <TextField fullWidth size="small" type="date" label="Creado desde" value={desde} onChange={(e) => setDesde(e.target.value)} InputLabelProps={{ shrink: true }} />

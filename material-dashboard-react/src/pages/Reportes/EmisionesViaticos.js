@@ -81,14 +81,16 @@ function EmisionesViaticos() {
       <DashboardNavbar />
       <MDBox py={3}>
         <Card>
-          <MDBox p={3}>
-            <MDTypography variant="h5">Emisiones de formato — Viáticos</MDTypography>
-            <MDTypography variant="button" color="text">
+          <MDBox mx={2} mt={-3} py={3} px={2} variant="gradient" bgColor="info" borderRadius="lg" coloredShadow="info">
+            <MDTypography variant="h6" color="white" fontWeight="medium" sx={{ textTransform: 'uppercase' }}>
+              Emisiones de formato — Viáticos
+            </MDTypography>
+            <MDTypography variant="button" color="white" opacity={0.8}>
               Formatos de emisión con partida de pasajes o viáticos, por fecha de emisión. Incluye formatos con y sin comisión.
             </MDTypography>
           </MDBox>
 
-          <MDBox px={3} pb={2}>
+          <MDBox px={3} pt={3} pb={2}>
             <Grid container spacing={2} alignItems="center">
               <Grid item xs={12} md={2.5}>
                 <TextField fullWidth size="small" type="date" label="Fecha inicio" value={desde} onChange={(e) => setDesde(e.target.value)} InputLabelProps={{ shrink: true }} />
