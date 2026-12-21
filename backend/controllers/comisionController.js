@@ -111,6 +111,7 @@ exports.obtenerComision = async (req, res) => {
         cc.id,
         cc.usuario_id,
         u.nombre as usuario_nombre,
+        u.cuenta_bn,
         u.ambito_id,
         a.nombre_largo as ambito_nombre,
         u.cargo_id,
@@ -149,6 +150,7 @@ exports.obtenerComision = async (req, res) => {
         comisionadosMap[row.usuario_id] = {
           usuario_id: row.usuario_id,
           usuario_nombre: row.usuario_nombre,
+          cuenta_bn: row.cuenta_bn,
           ambito_id: row.ambito_id,
           ambito_nombre: row.ambito_nombre || 'SIN DIRECCIÓN ASIGNADA',
           cargo_id: row.cargo_id,
@@ -1175,7 +1177,7 @@ exports.obtenerComisionesParaEmisionFormatos = async (req, res) => {
       comisiones.map(async (c) => {
         // Obtener comisionados con su ámbito (dirección del usuario)
         const [comisionados] = await pool.query(
-          `SELECT cc.id, cc.usuario_id, u.nombre as usuario_nombre, u.cargo_id, u.ambito_id,
+          `SELECT cc.id, cc.usuario_id, u.nombre as usuario_nombre, u.cuenta_bn, u.cargo_id, u.ambito_id,
                   cargo.nombre as cargo_nombre,
                   amb.nombre_largo as ambito_nombre,
                   cc.clasificador_id, cl.nombre as clasificador_nombre, cl.partida,

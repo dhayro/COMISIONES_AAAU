@@ -41,6 +41,7 @@ function GestionUsuarios() {
     email: '',
     username: '',
     dni: '',
+    cuenta_bn: '',
     rol: 'usuario',
     ambito_id: null,
     ambitos: [],
@@ -91,6 +92,7 @@ function GestionUsuarios() {
         email: usuario.email,
         username: usuario.username,
         dni: usuario.dni || '',
+        cuenta_bn: usuario.cuenta_bn || '',
         rol: usuario.rol,
         ambito_id: usuario.ambito_id || null,
         ambitos: [usuario.ambito_id, ...(usuario.ambitos_ids ? usuario.ambitos_ids.split(',').map(Number) : [])].filter((x, i, a) => x && a.indexOf(x) === i),
@@ -103,6 +105,7 @@ function GestionUsuarios() {
         email: '',
         username: '',
         dni: '',
+        cuenta_bn: '',
         rol: 'usuario',
         ambito_id: null,
         ambitos: [],
@@ -120,6 +123,7 @@ function GestionUsuarios() {
       email: '',
       username: '',
       dni: '',
+      cuenta_bn: '',
       rol: 'usuario',
       ambito_id: null,
       ambitos: [],
@@ -298,6 +302,7 @@ function GestionUsuarios() {
                     { Header: 'Nombre', accessor: 'nombre', width: '16%' },
                     { Header: 'Usuario', accessor: 'username', width: '14%' },
                     { Header: 'DNI', accessor: 'dni', width: '12%' },
+                    { Header: 'Cta. BN', accessor: 'cuenta_bn', width: '12%' },
                     { Header: 'Email', accessor: 'email', width: '16%' },
                     { Header: 'Rol', accessor: 'rol', width: '10%' },
                     {
@@ -430,6 +435,20 @@ function GestionUsuarios() {
               sx={{ mb: 2 }}
               placeholder="Ej: 12345678"
               inputProps={{ maxLength: 8, pattern: '[0-9]*' }}
+            />
+            <TextField
+              fullWidth
+              label="Cuenta Banco de la Nación"
+              value={formData.cuenta_bn}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, '').slice(0, 20);
+                setFormData({ ...formData, cuenta_bn: value });
+              }}
+              variant="outlined"
+              size="small"
+              sx={{ mb: 2 }}
+              placeholder="Ej: 00012345678"
+              inputProps={{ maxLength: 20, inputMode: 'numeric' }}
             />
             <SelectBuscador
               fullWidth

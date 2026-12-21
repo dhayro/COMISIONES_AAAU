@@ -59,7 +59,9 @@ const aplicarAmbitos = async (userId, ambitos, principal) => {
 
 exports.crear = async (req, res) => {
   try {
-    const { nombre, username, email, rol, ambito_id, ambitos, dni, cargo_id } = req.body;
+    const { nombre, username, email, rol, ambito_id, ambitos, dni, cuenta_bn, cargo_id } = req.body;
+    const errorCuenta = validarCuentaBn(cuenta_bn);
+    if (errorCuenta) return res.status(400).json({ error: errorCuenta });
 
     if (!nombre || !username || !email || !rol) {
       return res.status(400).json({ error: 'Nombre, usuario, email y rol son requeridos' });
@@ -68,7 +70,7 @@ exports.crear = async (req, res) => {
     if (principal.error) return res.status(400).json({ error: principal.error });
 
     const passwordTemporal = generarPasswordTemporal();
-    const id = await User.crear({ nombre, username, email, rol, ambito_id: principal.ambito_id, dni, cargo_id, passwordTemporal });
+    const id = await User.crear({ nombre, username, email, rol, ambito_id: principal.ambito_id, dni, cuenta_bn, cargo_id, passwordTemporal });
     await aplicarAmbitos(id, ambitos, principal.ambito_id);
     const usuarioCreado = await User.obtenerPorId(id);
 
@@ -85,9 +87,11 @@ exports.crear = async (req, res) => {
 exports.actualizar = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, username, email, rol, ambito_id, ambitos, dni, cargo_id } = req.body;
+    const { nombre, username, email, rol, ambito_id, ambitos, dni, cuenta_bn, cargo_id } = req.body;
+    const errorCuenta = validarCuentaBn(cuenta_bn);
+    if (errorCuenta) return res.status(400).json({ error: errorCuenta });
 
-    if (!nombre && !username && !email && !rol && ambito_id === undefined && ambitos === undefined && !dni && cargo_id === undefined) {
+    if (!nombre && !username && !email && !rol && ambito_id === undefined && ambitos === undefined && !dni && cuenta_bn === undefined && cargo_id === undefined) {
       return res.status(400).json({ error: 'Debe proporcionar al menos un campo para actualizar' });
     }
 
@@ -110,6 +114,7 @@ exports.actualizar = async (req, res) => {
       rol: rol !== undefined ? rol : usuarioActual.rol,
       ambito_id: principalNuevo,
       dni: dni !== undefined ? dni : usuarioActual.dni,
+      cuenta_bn: cuenta_bn !== undefined ? cuenta_bn : usuarioActual.cuenta_bn,
       cargo_id: cargo_id !== undefined ? cargo_id : usuarioActual.cargo_id
     };
 
@@ -193,3 +198,12 @@ exports.resetearPassword = async (req, res) => {
     res.status(500).json(respuestaError500(error));
   }
 };
+
+// Cuenta del Banco de la Nación: solo dígitos, hasta 20. Vacío = sin cuenta.
+function validarCuentaBn(valor) {
+  if (valor === undefined || valor === null || String(valor).trim() === '') return null;
+  if (!/^\d{1,20}$/.test(String(valor).trim())) {
+    return 'La cuenta del Banco de la Nación debe tener solo números (máximo 20 dígitos)';
+  }
+  return null;
+}

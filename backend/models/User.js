@@ -10,6 +10,7 @@ class User {
           u.username, 
           u.email, 
           u.dni,
+          u.cuenta_bn,
           u.rol, 
           u.ambito_id,
           a.nombre_corto as ambito_nombre,
@@ -37,6 +38,7 @@ class User {
           u.username, 
           u.email, 
           u.dni,
+          u.cuenta_bn,
           u.rol, 
           u.ambito_id,
           a.nombre_corto as ambito_nombre,
@@ -65,6 +67,7 @@ class User {
           u.username, 
           u.email, 
           u.dni,
+          u.cuenta_bn,
           u.rol, 
           u.ambito_id,
           a.nombre_corto as ambito_nombre,
@@ -87,12 +90,12 @@ class User {
   static async crear(datos) {
     try {
       const bcrypt = require('bcryptjs');
-      const { nombre, username, email, rol, ambito_id, dni, cargo_id, passwordTemporal } = datos;
+      const { nombre, username, email, rol, ambito_id, dni, cuenta_bn, cargo_id, passwordTemporal } = datos;
       const hashedPassword = await bcrypt.hash(passwordTemporal, 10);
 
       const [result] = await pool.query(
-        'INSERT INTO users (nombre, username, email, password, dni, rol, ambito_id, cargo_id, activo, debe_cambiar_password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1)',
-        [nombre, username, email, hashedPassword, dni || null, rol || 'usuario', ambito_id || null, cargo_id || null]
+        'INSERT INTO users (nombre, username, email, password, dni, cuenta_bn, rol, ambito_id, cargo_id, activo, debe_cambiar_password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)',
+        [nombre, username, email, hashedPassword, dni || null, cuenta_bn || null, rol || 'usuario', ambito_id || null, cargo_id || null]
       );
       return result.insertId;
     } catch (error) {
@@ -102,7 +105,7 @@ class User {
 
   static async actualizar(id, datos) {
     try {
-      const { nombre, username, email, rol, ambito_id, dni, cargo_id } = datos;
+      const { nombre, username, email, rol, ambito_id, dni, cuenta_bn, cargo_id } = datos;
       const updates = [];
       const values = [];
 
@@ -129,6 +132,10 @@ class User {
       if (dni !== undefined) {
         updates.push('dni = ?');
         values.push(dni || null);
+      }
+      if (cuenta_bn !== undefined) {
+        updates.push('cuenta_bn = ?');
+        values.push(cuenta_bn || null);
       }
       if (cargo_id !== undefined) {
         updates.push('cargo_id = ?');
