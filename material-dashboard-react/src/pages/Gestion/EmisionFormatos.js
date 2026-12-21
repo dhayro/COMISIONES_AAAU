@@ -5316,6 +5316,7 @@ function EmisionFormatos() {
             comisionados: [{
               usuario_id: row.usuario_id,
               usuario_nombre: formatoCompleto.usuario_nombre,
+              cuenta_bn: formatoCompleto.cuenta_bn,
               // Dependencia = ámbito del usuario (no de la comisión)
               ambito_nombre: ambitoLargoDirecto || formatoCompleto.ambito_nombre,
               cargo_nombre: formatoCompleto.cargo_nombre || '',

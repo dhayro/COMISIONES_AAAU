@@ -98,6 +98,7 @@ class FormatoEmision {
       const [formatos] = await pool.query(
         `SELECT fe.*, 
                 u.nombre as usuario_nombre, 
+                u.cuenta_bn,
                 c.lugar as comision_lugar,
                 cv.nombre as costo_viaje_nombre
          FROM formato_emisiones fe
