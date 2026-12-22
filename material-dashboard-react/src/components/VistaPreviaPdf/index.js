@@ -1,34 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import Box from '@mui/material/Box';
 import AppButton from 'components/AppButton';
 import AppDialog from 'components/AppDialog';
-import { exito } from 'utils/alertas';
 
-// Muestra un PDF ya generado antes de guardarlo. Solo se descarga si el usuario pulsa "Descargar PDF".
-// archivo: { blob, nombre } abre la ventana; null la cierra.
+// Muestra un PDF ya generado. "Abrir PDF" lo lleva a otra pestaña, donde se puede guardar o imprimir.
+// archivo: { blob } abre la ventana; null la cierra.
 function VistaPreviaPdf({ archivo, onClose }) {
   const [url, setUrl] = useState(null);
+  const abierto = useRef(false);
 
   useEffect(() => {
     if (!archivo) return undefined;
     const nueva = URL.createObjectURL(archivo.blob);
+    abierto.current = false;
     setUrl(nueva);
     return () => {
       setUrl(null);
-      // Margen para que termine de cargar si se abrió en otra pestaña
-      setTimeout(() => URL.revokeObjectURL(nueva), 60000);
+      // Si se abrió en otra pestaña no se libera: allí todavía se puede guardar
+      if (!abierto.current) URL.revokeObjectURL(nueva);
     };
   }, [archivo]);
 
-  const descargar = () => {
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = archivo.nombre;
-    document.body.appendChild(enlace);
-    enlace.click();
-    enlace.remove();
-    exito('Reporte descargado');
+  const abrir = () => {
+    abierto.current = true;
+    window.open(url, '_blank');
   };
 
   return (
@@ -36,7 +32,7 @@ function VistaPreviaPdf({ archivo, onClose }) {
       open={Boolean(archivo)}
       onClose={onClose}
       titulo="Vista previa del PDF"
-      subtitulo="Revise el reporte antes de descargarlo."
+      subtitulo="Para guardarlo o imprimirlo, use Abrir PDF."
       tamano="lg"
       PaperProps={{ sx: { height: { xs: '100%', sm: '95vh' } } }}
       acciones={
@@ -45,11 +41,8 @@ function VistaPreviaPdf({ archivo, onClose }) {
             Cerrar
           </AppButton>
           {/* En algunos celulares el PDF no se muestra dentro de la ventana */}
-          <AppButton variante="secundario" disabled={!url} onClick={() => window.open(url, '_blank')}>
+          <AppButton disabled={!url} onClick={abrir}>
             Abrir PDF
-          </AppButton>
-          <AppButton disabled={!url} onClick={descargar}>
-            Descargar PDF
           </AppButton>
         </>
       }
@@ -69,7 +62,6 @@ function VistaPreviaPdf({ archivo, onClose }) {
 VistaPreviaPdf.propTypes = {
   archivo: PropTypes.shape({
     blob: PropTypes.instanceOf(Blob).isRequired,
-    nombre: PropTypes.string.isRequired,
   }),
   onClose: PropTypes.func.isRequired,
 };

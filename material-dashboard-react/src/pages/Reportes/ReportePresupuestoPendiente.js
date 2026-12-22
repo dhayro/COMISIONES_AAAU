@@ -46,7 +46,7 @@ function ReportePresupuestoPendiente() {
     cantidad: 0,
     montoTotal: 0,
   });
-  const [vistaPrevia, setVistaPrevia] = useState(null); // { blob, nombre }
+  const [vistaPrevia, setVistaPrevia] = useState(null); // { blob }
 
   // Generar reporte
   const generarReporte = async () => {
@@ -656,10 +656,7 @@ function ReportePresupuestoPendiente() {
 
       numerarPaginas();
 
-      setVistaPrevia({
-        blob: doc.output('blob'),
-        nombre: `Reporte_Presupuestos_Pendientes_${new Date().getTime()}.pdf`,
-      });
+      setVistaPrevia({ blob: doc.output('blob') });
     } catch (err) {
       console.error('Error al generar PDF:', err);
       Swal.fire({
