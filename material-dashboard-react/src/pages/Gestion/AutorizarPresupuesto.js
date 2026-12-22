@@ -100,7 +100,7 @@ function AutorizarPresupuesto() {
               Presupuestos por autorizar
             </MDTypography>
             <MDTypography variant="button" color="white" opacity={0.8}>
-              Comisiones aprobadas de sus ámbitos que aún no tienen presupuesto asignado.
+              Comisiones aprobadas que aún no tienen presupuesto asignado.
             </MDTypography>
           </MDBox>
 
@@ -117,7 +117,7 @@ function AutorizarPresupuesto() {
               </MDBox>
             ) : filas.length === 0 ? (
               <MDTypography variant="button" color="text">
-                No hay comisiones pendientes de presupuesto en sus ámbitos.
+                No hay comisiones pendientes de presupuesto.
               </MDTypography>
             ) : (
               <DataTable

@@ -1217,7 +1217,7 @@ exports.obtenerComisionesParaEmisionFormatos = async (req, res) => {
 };
 
 // ========== AUTORIZAR PRESUPUESTO ==========
-// Lo ven admin y administrativo, solo de sus ámbitos (asignados y principal).
+// Lo ven admin (todos los ámbitos) y administrativo (solo sus ámbitos asignados y principal).
 const { pool } = require('../config/database');
 const ROLES_PRESUPUESTO = ['admin', 'administrativo'];
 
@@ -1233,8 +1233,9 @@ exports.listarPendientesPresupuesto = async (req, res) => {
     if (!ROLES_PRESUPUESTO.includes(req.user.rol)) {
       return res.status(403).json({ error: 'Sin permiso para ver presupuestos por autorizar' });
     }
-    const ids = await ambitosDelUsuario(req.user);
-    if (ids.length === 0) return res.json([]);
+    const todos = req.user.rol === 'admin';
+    const ids = todos ? [] : await ambitosDelUsuario(req.user);
+    if (!todos && ids.length === 0) return res.json([]);
     const [filas] = await pool.query(
       `SELECT c.id, c.lugar, c.ruta, c.modalidad_viaje, c.fecha_salida, c.fecha_retorno, c.num_dias,
               c.ambito_id, a.nombre_corto AS ambito_nombre, c.aprobacion_estado, c.presupuesto_estado,
@@ -1247,9 +1248,9 @@ exports.listarPendientesPresupuesto = async (req, res) => {
          LEFT JOIN ambitos a ON c.ambito_id = a.id
         WHERE c.aprobacion_estado = 'APROBADA'
           AND (c.presupuesto_estado IS NULL OR c.presupuesto_estado = 'PRESUPUESTO POR ASIGNAR')
-          AND c.ambito_id IN (?)
+          AND (? = 1 OR c.ambito_id IN (?))
         ORDER BY c.fecha_salida`,
-      [ids]
+      [todos ? 1 : 0, ids.length ? ids : [0]]
     );
     res.json(filas);
   } catch (error) {
@@ -1272,7 +1273,7 @@ exports.autorizarPresupuesto = async (req, res) => {
     );
     if (!comision) return res.status(404).json({ error: 'Comisión no encontrada' });
     const ids = await ambitosDelUsuario(req.user);
-    if (!ids.includes(Number(comision.ambito_id))) {
+    if (req.user.rol !== 'admin' && !ids.includes(Number(comision.ambito_id))) {
       return res.status(403).json({ error: 'La comisión no pertenece a sus ámbitos' });
     }
     if (comision.aprobacion_estado !== 'APROBADA') {
