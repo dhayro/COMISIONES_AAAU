@@ -17,7 +17,9 @@ import Footer from 'examples/Footer';
 import DataTable from 'examples/Tables/DataTable';
 import api from 'services/api';
 import Swal from 'sweetalert2';
-import GetAppIcon from '@mui/icons-material/GetApp';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import VistaPreviaPdf from 'components/VistaPreviaPdf';
+import { MARGEN_PDF, crearMaquetador } from 'utils/pdfReporte';
 
 // Agregar estilos globales para Toast
 const toastStyles = `
@@ -44,7 +46,7 @@ function ReportePresupuestoPendiente() {
     cantidad: 0,
     montoTotal: 0,
   });
-  const [openPreview, setOpenPreview] = useState(false);
+  const [vistaPrevia, setVistaPrevia] = useState(null); // { blob, nombre }
 
   // Generar reporte
   const generarReporte = async () => {
@@ -117,13 +119,13 @@ function ReportePresupuestoPendiente() {
     }
   };
 
-  // Descargar PDF con estructura igual a ReportePresupuestos
-  const descargarPDF = () => {
+  // Genera el PDF y abre la vista previa, con estructura igual a ReportePresupuestos
+  const generarPDF = () => {
     if (!datos || datos.length === 0) {
       Swal.fire({
         icon: 'warning',
         title: 'Sin datos',
-        text: 'No hay datos para descargar.',
+        text: 'No hay datos para generar el PDF.',
       });
       return;
     }
@@ -131,8 +133,8 @@ function ReportePresupuestoPendiente() {
     try {
       const doc = new jsPDF('p', 'mm', 'letter');
       const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      let currentY = 15;
+      let currentY = MARGEN_PDF.top;
+      const { asegurarEspacio, dividir, escribir, numerarPaginas } = crearMaquetador(doc);
 
       // Calcular texto de fechas
       let fechasTexto = '';
@@ -181,39 +183,33 @@ function ReportePresupuestoPendiente() {
 
       // Procesar cada comisión
       datos.forEach((comision, index) => {
-        // Verificar si necesita nueva página
-        if (currentY > pageHeight - 40) {
-          doc.addPage();
-          currentY = 15;
-        }
-
         // Información de la comisión
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        const lineasComision = [
+          `Ámbito: ${comision.ambito_nombre}`,
+          comision.numero_meta && `Meta: ${comision.numero_meta} - ${comision.meta_nombre || ''}`,
+          `Lugar/Destino: ${comision.lugar}`,
+          `Periodo: ${new Date(comision.fecha_salida).toLocaleDateString('es-ES')} - ${new Date(
+            comision.fecha_retorno
+          ).toLocaleDateString('es-ES')}`,
+          comision.observacion && `Observación: ${comision.observacion}`,
+        ].filter(Boolean);
+
+        // Los datos de la comisión van junto con el inicio de su tabla (hasta media hoja)
+        const altoDatos = lineasComision.reduce((alto, l) => alto + dividir(l).length * 4, 0);
+        currentY = asegurarEspacio(currentY, Math.min(altoDatos + 30, 130));
+
         doc.setFontSize(11);
         doc.setFont(undefined, 'bold');
-        doc.text(`Comisión #${datos.length - index}`, 14, currentY);
-        currentY += 5;
+        currentY = escribir(`Comisión #${datos.length - index}`, currentY, 5);
 
         doc.setFontSize(9);
         doc.setFont(undefined, 'normal');
-        doc.text(`Ámbito: ${comision.ambito_nombre}`, 14, currentY);
-        currentY += 4;
-        // Agregar Meta si existe
-        if (comision.numero_meta) {
-          doc.text(`Meta: ${comision.numero_meta} - ${comision.meta_nombre || ''}`, 14, currentY);
-          currentY += 4;
-        }
-        doc.text(`Lugar/Destino: ${comision.lugar}`, 14, currentY);
-        currentY += 4;
-        const periodoFecha = `Periodo: ${new Date(comision.fecha_salida).toLocaleDateString(
-          'es-ES'
-        )} - ${new Date(comision.fecha_retorno).toLocaleDateString('es-ES')}`;
-        doc.text(periodoFecha, 14, currentY);
-        currentY += 4;
-        if (comision.observacion) {
-          doc.text(`Observación: ${comision.observacion}`, 14, currentY);
-          currentY += 6;
-        }
-        currentY += 4;
+        lineasComision.forEach((linea) => {
+          currentY = escribir(linea, currentY);
+        });
+        currentY += 3;
 
         // Tabla de clasificadores CON partida
         if (comision.clasificadores && comision.clasificadores.length > 0) {
@@ -268,7 +264,8 @@ function ReportePresupuestoPendiente() {
             alternateRowStyles: {
               fillColor: [250, 250, 250],
             },
-            margin: { left: 14, right: 14 },
+            margin: MARGEN_PDF,
+            rowPageBreak: 'avoid',
             didParseCell: (data) => {
               const columnName = data.column.dataKey;
               if (columnName === 'partida' || columnName === 'cantidad') {
@@ -291,8 +288,8 @@ function ReportePresupuestoPendiente() {
         if (comision.personas && comision.personas.length > 0) {
           doc.setFontSize(9);
           doc.setFont(undefined, 'bold');
-          doc.text('Desglose por Persona:', 14, currentY);
-          currentY += 4;
+          currentY = asegurarEspacio(currentY, 24);
+          currentY = escribir('Desglose por Persona:', currentY, 3);
 
           const personasNombres = [...new Set(comision.personas.map((p) => p.nombre))];
           const partidasSet = new Set();
@@ -387,7 +384,8 @@ function ReportePresupuestoPendiente() {
             alternateRowStyles: {
               fillColor: [245, 250, 245],
             },
-            margin: { left: 14, right: 14 },
+            margin: MARGEN_PDF,
+            rowPageBreak: 'avoid',
             didParseCell: (data) => {
               const columnName = data.column.dataKey;
               if (
@@ -413,15 +411,15 @@ function ReportePresupuestoPendiente() {
         // Subtotal de comisión
         doc.setFontSize(9);
         doc.setFont(undefined, 'bold');
-        doc.text(`Subtotal: S/. ${parseFloat(comision.monto_total).toFixed(2)}`, 14, currentY);
-        currentY += 8;
+        currentY = escribir(
+          `Subtotal: S/. ${parseFloat(comision.monto_total).toFixed(2)}`,
+          currentY,
+          8
+        );
       });
 
       // RESUMEN DETALLADO POR META
-      if (currentY > pageHeight - 80) {
-        doc.addPage();
-        currentY = 15;
-      }
+      currentY = asegurarEspacio(currentY, 60);
 
       doc.setFontSize(12);
       doc.setFont(undefined, 'bold');
@@ -451,18 +449,12 @@ function ReportePresupuestoPendiente() {
         .forEach((metaKey) => {
           const comisionesDelaMeta = comisionesPorMeta[metaKey];
 
-          // Verificar si necesita nueva página
-          if (currentY > pageHeight - 60) {
-            doc.addPage();
-            currentY = 15;
-          }
-
           // Título de la Meta
           doc.setFontSize(10);
           doc.setFont(undefined, 'bold');
           doc.setTextColor(70, 130, 180);
-          doc.text(`META: ${metaKey}`, 14, currentY);
-          currentY += 6;
+          currentY = asegurarEspacio(currentY, dividir(`META: ${metaKey}`).length * 4.5 + 26);
+          currentY = escribir(`META: ${metaKey}`, currentY, 4.5);
           doc.setTextColor(0, 0, 0);
 
           // Recopilar partidas para esta Meta
@@ -539,7 +531,7 @@ function ReportePresupuestoPendiente() {
 
           partidasArrayMeta.forEach((partida) => {
             columnasResumenMeta.push({
-              header: partida.substring(0, 10),
+              header: partida.substring(0, 15),
               dataKey: `partida_${partida}`,
               width: 18,
               halign: 'center',
@@ -572,11 +564,18 @@ function ReportePresupuestoPendiente() {
             alternateRowStyles: {
               fillColor: [245, 250, 245],
             },
-            margin: { left: 14, right: 14 },
+            margin: MARGEN_PDF,
+            rowPageBreak: 'avoid',
             didParseCell: (data) => {
               const columnName = data.column.dataKey;
-              if (columnName.startsWith('partida_') || columnName === 'total') {
+              const esMonto =
+                columnName.startsWith('partida_') ||
+                columnName === 'total' ||
+                columnName === 'costoXdia';
+              if (esMonto) {
                 data.cell.styles.halign = 'right';
+                // Que el monto no se parta en dos líneas, mientras haya sitio para todas las columnas
+                if (partidasArrayMeta.length <= 4) data.cell.styles.minCellWidth = 18;
               }
               if (data.row.index === comisionesResumenMeta.length - 1) {
                 data.cell.styles.fontStyle = 'bold';
@@ -600,10 +599,7 @@ function ReportePresupuestoPendiente() {
       });
 
       // RESUMEN GENERAL DEL REPORTE
-      if (currentY > pageHeight - 40) {
-        doc.addPage();
-        currentY = 15;
-      }
+      currentY = asegurarEspacio(currentY, 50);
 
       doc.setFontSize(12);
       doc.setFont(undefined, 'bold');
@@ -649,7 +645,8 @@ function ReportePresupuestoPendiente() {
         alternateRowStyles: {
           fillColor: [245, 250, 245],
         },
-        margin: { left: 14, right: 14 },
+        margin: MARGEN_PDF,
+        rowPageBreak: 'avoid',
         didParseCell: (data) => {
           if (data.column.dataKey === 'valor') {
             data.cell.styles.halign = 'right';
@@ -657,20 +654,18 @@ function ReportePresupuestoPendiente() {
         },
       });
 
-      const nombreArchivo = `Reporte_Presupuestos_Pendientes_${new Date().getTime()}.pdf`;
-      doc.save(nombreArchivo);
+      numerarPaginas();
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Descargado',
-        text: 'El reporte se descargó correctamente.',
+      setVistaPrevia({
+        blob: doc.output('blob'),
+        nombre: `Reporte_Presupuestos_Pendientes_${new Date().getTime()}.pdf`,
       });
     } catch (err) {
-      console.error('Error descargando PDF:', err);
+      console.error('Error al generar PDF:', err);
       Swal.fire({
         icon: 'error',
         title: 'Error',
-        text: `No se pudo descargar el PDF: ${err.message}`,
+        text: `No se pudo generar el PDF: ${err.message}`,
       });
     }
   };
@@ -842,13 +837,13 @@ function ReportePresupuestoPendiente() {
                 </MDButton>
 
                 <MDButton
-                  variant="contained"
-                  color="success"
-                  onClick={descargarPDF}
+                  variant="outlined"
+                  color="info"
+                  onClick={generarPDF}
                   disabled={loading || datos.length === 0}
-                  startIcon={<GetAppIcon />}
+                  startIcon={<PictureAsPdfIcon />}
                 >
-                  Descargar PDF
+                  Vista previa PDF
                 </MDButton>
               </MDBox>
             </MDBox>
@@ -912,6 +907,8 @@ function ReportePresupuestoPendiente() {
           </Card>
         </MDBox>
       </MDBox>
+      <VistaPreviaPdf archivo={vistaPrevia} onClose={() => setVistaPrevia(null)} />
+
       <Footer />
     </DashboardLayout>
   );
