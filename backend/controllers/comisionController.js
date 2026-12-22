@@ -1216,3 +1216,78 @@ exports.obtenerComisionesParaEmisionFormatos = async (req, res) => {
   }
 };
 
+// ========== AUTORIZAR PRESUPUESTO ==========
+// Lo ven admin y administrativo, solo de sus ámbitos (asignados y principal).
+const { pool } = require('../config/database');
+const ROLES_PRESUPUESTO = ['admin', 'administrativo'];
+
+const ambitosDelUsuario = async (user) => {
+  const asignados = await UserAmbito.deUsuario(user.id);
+  const ids = new Set(asignados.map((a) => a.id));
+  if (user.ambito_id) ids.add(Number(user.ambito_id));
+  return [...ids];
+};
+
+exports.listarPendientesPresupuesto = async (req, res) => {
+  try {
+    if (!ROLES_PRESUPUESTO.includes(req.user.rol)) {
+      return res.status(403).json({ error: 'Sin permiso para ver presupuestos por autorizar' });
+    }
+    const ids = await ambitosDelUsuario(req.user);
+    if (ids.length === 0) return res.json([]);
+    const [filas] = await pool.query(
+      `SELECT c.id, c.lugar, c.ruta, c.modalidad_viaje, c.fecha_salida, c.fecha_retorno, c.num_dias,
+              c.ambito_id, a.nombre_corto AS ambito_nombre, c.aprobacion_estado, c.presupuesto_estado,
+              (SELECT COUNT(*) FROM comision_comisionados cc WHERE cc.comision_id = c.id) AS num_comisionados,
+              (SELECT COALESCE(SUM(CASE WHEN cl.nombre LIKE '%VIÁTICOS%' THEN cc.dias * cc.costo_xdia ELSE cc.monto END), 0)
+                 FROM comision_comisionados cc
+                 JOIN clasificadores cl ON cc.clasificador_id = cl.id
+                WHERE cc.comision_id = c.id) AS monto_total
+         FROM comisiones c
+         LEFT JOIN ambitos a ON c.ambito_id = a.id
+        WHERE c.aprobacion_estado = 'APROBADA'
+          AND (c.presupuesto_estado IS NULL OR c.presupuesto_estado = 'PRESUPUESTO POR ASIGNAR')
+          AND c.ambito_id IN (?)
+        ORDER BY c.fecha_salida`,
+      [ids]
+    );
+    res.json(filas);
+  } catch (error) {
+    res.status(500).json(respuestaError500(error));
+  }
+};
+
+exports.autorizarPresupuesto = async (req, res) => {
+  try {
+    if (!ROLES_PRESUPUESTO.includes(req.user.rol)) {
+      return res.status(403).json({ error: 'Sin permiso para autorizar presupuestos' });
+    }
+    const { id } = req.params;
+    const { presupuesto_documento, presupuesto_numero_cut, presupuesto_fecha } = req.body || {};
+    if (!presupuesto_documento || !presupuesto_numero_cut || !presupuesto_fecha) {
+      return res.status(400).json({ error: 'Complete el número de documento, el CUT y la fecha del documento' });
+    }
+    const [[comision]] = await pool.query(
+      'SELECT id, ambito_id, aprobacion_estado, presupuesto_estado FROM comisiones WHERE id = ?', [id]
+    );
+    if (!comision) return res.status(404).json({ error: 'Comisión no encontrada' });
+    const ids = await ambitosDelUsuario(req.user);
+    if (!ids.includes(Number(comision.ambito_id))) {
+      return res.status(403).json({ error: 'La comisión no pertenece a sus ámbitos' });
+    }
+    if (comision.aprobacion_estado !== 'APROBADA') {
+      return res.status(400).json({ error: 'Solo se puede autorizar el presupuesto de una comisión aprobada' });
+    }
+    if (comision.presupuesto_estado === 'PRESUPUESTO ASIGNADO') {
+      return res.status(409).json({ error: 'La comisión ya tiene presupuesto asignado' });
+    }
+    await pool.query(
+      `UPDATE comisiones SET presupuesto_estado = 'PRESUPUESTO ASIGNADO', presupuesto_documento = ?,
+              presupuesto_numero_cut = ?, presupuesto_fecha = ? WHERE id = ?`,
+      [presupuesto_documento, presupuesto_numero_cut, presupuesto_fecha, id]
+    );
+    res.json({ mensaje: 'Presupuesto autorizado' });
+  } catch (error) {
+    res.status(500).json(respuestaError500(error));
+  }
+};

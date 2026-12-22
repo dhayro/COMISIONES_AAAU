@@ -64,6 +64,10 @@ module.exports = (router) => {
    *         schema:
    *           type: boolean
    */
+  // Presupuestos por autorizar (admin y administrativo, solo de sus ámbitos)
+  router.get('/comisiones/pendientes-presupuesto', comisionController.listarPendientesPresupuesto);
+  router.patch('/comisiones/:id/autorizar-presupuesto', comisionController.autorizarPresupuesto);
+
   router.get('/comisiones', comisionController.listarComisiones);
 
   /**

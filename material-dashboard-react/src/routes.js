@@ -49,6 +49,7 @@ const GestionAmbitos = lazy(() => import('pages/Gestion/GestionAmbitos'));
 const GestionClasificadores = lazy(() => import('pages/Gestion/GestionClasificadores'));
 const GestionUsuarios = lazy(() => import('pages/Gestion/GestionUsuarios'));
 const GestionComisiones = lazy(() => import('pages/Gestion/GestionComisiones'));
+const AutorizarPresupuesto = lazy(() => import('pages/Gestion/AutorizarPresupuesto'));
 const GestionCorrelativos = lazy(() => import('pages/Gestion/GestionCorrelativos'));
 const GestionTipoComprobante = lazy(() => import('pages/Gestion/GestionTipoComprobante'));
 const GestionProveedor = lazy(() => import('pages/Gestion/GestionProveedor'));
@@ -278,6 +279,14 @@ function filtrarRutasPorRol(rolUsuario) {
       },
       {
         type: 'collapse',
+        name: 'Autorizar Presupuesto',
+        key: 'gestion-autorizar-presupuesto',
+        icon: <Icon fontSize="small">account_balance_wallet</Icon>,
+        route: '/gestion/autorizar-presupuesto',
+        component: <AutorizarPresupuesto />,
+      },
+      {
+        type: 'collapse',
         name: 'Certificaciones de Crédito',
         key: 'gestion-certificaciones-credito',
         icon: <Icon fontSize="small">verified_user</Icon>,
@@ -427,6 +436,14 @@ const allRoutes = [
     icon: <Icon fontSize="small">assignment</Icon>,
     route: '/gestion/comisiones',
     component: <GestionComisiones />,
+  },
+  {
+    type: 'collapse',
+    name: 'Autorizar Presupuesto',
+    key: 'gestion-autorizar-presupuesto',
+    icon: <Icon fontSize="small">account_balance_wallet</Icon>,
+    route: '/gestion/autorizar-presupuesto',
+    component: <AutorizarPresupuesto />,
   },
   {
     type: 'collapse',
