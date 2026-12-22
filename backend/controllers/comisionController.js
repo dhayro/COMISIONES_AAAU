@@ -1238,6 +1238,7 @@ exports.listarPendientesPresupuesto = async (req, res) => {
     if (!todos && ids.length === 0) return res.json([]);
     const [filas] = await pool.query(
       `SELECT c.id, c.lugar, c.ruta, c.modalidad_viaje, c.fecha_salida, c.fecha_retorno, c.num_dias,
+              c.costo_xdia, c.costo_total_comision, c.observacion, c.observacion_aprobacion,
               c.ambito_id, a.nombre_corto AS ambito_nombre, c.aprobacion_estado, c.presupuesto_estado,
               (SELECT COUNT(*) FROM comision_comisionados cc WHERE cc.comision_id = c.id) AS num_comisionados,
               (SELECT COALESCE(SUM(CASE WHEN cl.nombre LIKE '%VIÁTICOS%' THEN cc.dias * cc.costo_xdia ELSE cc.monto END), 0)
