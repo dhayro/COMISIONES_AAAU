@@ -9,8 +9,12 @@ const User = require('../models/User');
 // Crear comisión
 exports.crearComision = async (req, res) => {
   try {
+    // El ámbito es la dependencia con la que se inició sesión (ámbito activo); no se elige en el formulario
+    const ambito_id = req.user.ambito_id;
+    if (!ambito_id) {
+      return res.status(400).json({ error: 'Seleccione su dependencia (ámbito) en la barra superior antes de programar la comisión' });
+    }
     const {
-      ambito_id,
       meta_id,
       costo_viaje_id,
       lugar,
@@ -237,11 +241,8 @@ exports.actualizarComision = async (req, res) => {
     if (!comisionActual) {
       return res.status(404).json({ error: 'Comisión no encontrada' });
     }
-    if (data.ambito_id && req.user.rol !== 'admin' && Number(data.ambito_id) !== Number(comisionActual.ambito_id)) {
-      if (!(await UserAmbito.pertenece(req.user.id, data.ambito_id))) {
-        return res.status(403).json({ error: 'No pertenece al ámbito seleccionado' });
-      }
-    }
+    // El ámbito lo define la dependencia de quien registró la comisión y no cambia al editar
+    data.ambito_id = comisionActual.ambito_id;
 
     // Si la comisión está RECHAZADA y se está editando, cambiarla a PENDIENTE_APROBACION
     // y limpiar la observación de aprobación

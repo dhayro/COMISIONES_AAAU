@@ -194,20 +194,6 @@ function NuevaComision() {
 
           <form onSubmit={handleSubmit}>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <MDTypography variant="caption" fontWeight="bold" mb={1} display="block">
-                  Ámbito *
-                </MDTypography>
-                <SelectBuscador
-                  value={formData.ambito_id}
-                  onChange={(v) => handleInputChange({ target: { name: 'ambito_id', value: v } })}
-                  options={ambitosPermitidos.map((a) => ({ value: a.id, label: a.nombre }))}
-                  placeholder="Seleccionar ámbito"
-                  required
-                  fullWidth
-                  size="small"
-                />
-              </Grid>
 
               <Grid item xs={12} sm={6}>
                 <MDInput

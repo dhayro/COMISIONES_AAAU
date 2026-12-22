@@ -676,8 +676,8 @@ function GestionComisiones() {
   };
 
   const handleGuardar = async () => {
-    if (!formData.ambito_id) {
-      setError('El ámbito es requerido');
+    if (!editingId && !usuarioLogueado?.ambito_id) {
+      setError('Seleccione su dependencia (ámbito) en la barra superior antes de guardar');
       return;
     }
     if (!formData.lugar.trim()) {
@@ -1595,41 +1595,6 @@ function GestionComisiones() {
                 </Alert>
               )}
             <MDBox display="grid" gridTemplateColumns="1fr 1fr" gap={2} sx={{ mt: 2 }}>
-              <Autocomplete
-                options={ambitos}
-                getOptionLabel={(option) =>
-                  typeof option === 'string' ? option : option.nombre_corto || ''
-                }
-                value={ambitos.find((a) => a.id === formData.ambito_id) || null}
-                onChange={(event, newValue) => {
-                  setFormData({
-                    ...formData,
-                    ambito_id: newValue?.id || '',
-                  });
-                }}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Ámbito"
-                    placeholder="Buscar ámbito..."
-                    size="small"
-                  />
-                )}
-                renderOption={(props, option) => (
-                  <li {...props}>
-                    <div>
-                      <div style={{ fontWeight: 500 }}>{option.nombre_corto}</div>
-                      <div style={{ fontSize: '0.85em', color: '#666' }}>
-                        {option.dependencia_nombre || 'Sin dependencia'}
-                      </div>
-                    </div>
-                  </li>
-                )}
-                disabled={loading}
-                noOptionsText="Sin ámbitos disponibles"
-                isOptionEqualToValue={(option, value) => option.id === value.id}
-                sx={{ width: '100%' }}
-              />
               <Autocomplete
                 options={metas}
                 getOptionLabel={(option) =>
