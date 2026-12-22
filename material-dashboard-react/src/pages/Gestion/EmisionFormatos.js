@@ -3228,7 +3228,7 @@ function EmisionFormatos() {
     
     // Datos de la comisión con horarios en tabla (4 columnas)
     const infoData = [
-      [{ content: '1. Nombre y apellidos', styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } }, { content: (comisionado.usuario_nombre || '') + (comisionado.cuenta_bn ? `\nCte. BN ${comisionado.cuenta_bn}` : ''), colSpan: 4, styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }],
+      [{ content: '1. Nombre y apellidos', styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } }, { content: comisionado.usuario_nombre || '', colSpan: 4, styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }],
       [{ content: '2. Dependencia', styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } }, { content: ambitoDelUsuario, colSpan: 4, styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }],
       [{ content: '3. Cargo', styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } }, { content: comisionado.cargo_nombre || '', colSpan: 4, styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }],
       [{ content: '4. Itinerario', styles: { fontSize: 10, fontStyle: 'bold', halign: 'left', padding: 0 } }, { content: 'RUTA', colSpan: 4, styles: { fontSize: 10, halign: 'center', valign: 'top', lineColor: [0, 0, 0], lineWidth: 0.3, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }, { content: '', styles: { fontSize: 10, padding: 0 } }],
@@ -3238,6 +3238,16 @@ function EmisionFormatos() {
       [{ content: '7. Fecha de salida', styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } }, { content: fechaSalida, styles: { fontSize: 10, halign: 'center', valign: 'bottom', padding: 0 } }, { content: 'Hora de salida', styles: { fontSize: 10, fontStyle: 'bold', halign: 'right', padding: 0 } }, { content: horaSalida, styles: { fontSize: 10, halign: 'center', valign: 'bottom', padding: 0 } }, { content: '', styles: { fontSize: 10, halign: 'center',  padding: 0 } }],
       [{ content: '8. Fecha de regreso', styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } }, { content: fechaRetorno, styles: { fontSize: 10, halign: 'center', valign: 'bottom', padding: 0 } }, { content: 'Hora de regreso', styles: { fontSize: 10, fontStyle: 'bold', halign: 'right', padding: 0 } }, { content: horaRetorno, styles: { fontSize: 10, halign: 'center', valign: 'bottom', padding: 0 } }, { content: '', styles: { fontSize: 10, halign: 'center',  padding: 0 } }],
     ];
+
+    // Cuenta del Banco de la Nación del comisionado: fila propia en negrita, solo si tiene cuenta
+    if (comisionado.cuenta_bn) {
+      infoData.splice(1, 0, [
+        { content: '', styles: { fontSize: 10, padding: 0 } },
+        { content: `Cte. BN ${comisionado.cuenta_bn}`, colSpan: 4, styles: { fontSize: 10, fontStyle: 'bold', padding: 0 } },
+        { content: '', styles: { fontSize: 10, padding: 0 } },
+        { content: '', styles: { fontSize: 10, padding: 0 } },
+      ]);
+    }
 
     autoTable(doc, {
       startY: yPosition,
