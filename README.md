@@ -4,32 +4,47 @@ Aplicación completa para gestionar comisiones de viaje con autenticación JWT, 
 
 ---
 
-## 📋 **INICIO RÁPIDO**
+## 📋 **INSTALACIÓN DESDE CERO**
 
-### **1. BACKEND - Ya está corriendo en puerto 5000** ✅
+Requisitos: Node.js 22, MySQL o MariaDB, y Git.
 
 ```bash
-# El servidor está disponible en:
-# http://localhost:5000/api
-# Swagger: http://localhost:5000/api-docs
+git clone https://github.com/dhayro/COMISIONES_AAAU.git
+cd COMISIONES_AAAU
 ```
 
-**Usuarios de prueba cargados:**
-- Email: `dhayro.kong@hotmail.com` (Administrador)
-- Contraseña: Verifica con tus contraseñas específicas encriptadas
-
----
-
-### **2. FRONTEND - Inicia React**
-
-En una **terminal nueva**:
+### **1. Base de datos**
 
 ```bash
-cd material-dashboard-react
+mysql -u root -p -e "CREATE DATABASE comisiones_db CHARACTER SET utf8mb4"
+mysql -u root -p comisiones_db < database/estructura.sql
+```
+
+`database/estructura.sql` crea todas las tablas, vacías. Los datos (usuarios, metas, comisiones)
+y los PDF de `backend/uploads/` no están en git: se restauran desde un respaldo.
+
+### **2. Backend (puerto 5000)**
+
+```bash
+cd backend
+npm ci
+cp .env.example .env     # completar base de datos y JWT_SECRET
 npm start
 ```
 
-Se abrirá automáticamente en: `http://localhost:3000`
+Documentación de la API: `http://localhost:5000/api-docs`
+
+### **3. Frontend (puerto 3000)**
+
+```bash
+cd material-dashboard-react
+npm install
+cp .env.example .env.local
+npm start                # desarrollo
+npm run build            # compilar para producción (carpeta build/)
+```
+
+En el servidor Windows, `levantar-produccion.bat` levanta todo con pm2.
 
 ---
 
