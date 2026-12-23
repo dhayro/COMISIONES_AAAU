@@ -103,7 +103,7 @@ DB_NAME=comisiones_db
 DB_PORT=3306
 
 # JWT
-JWT_SECRET=7f3c9e8d2a5b1c4f6e9a2d7c3f8b1e4a9d2c5f8a1b4e7c3d6f9a2e5b8c1d4f
+JWT_SECRET=<definir_en_.env>
 JWT_EXPIRE=7d
 
 # Server

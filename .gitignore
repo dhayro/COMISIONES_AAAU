@@ -423,3 +423,6 @@ backend/uploads/
 
 # Configuración local de desarrollo (credenciales)
 .env.dev
+
+# Scripts locales del servidor Windows
+*.bat

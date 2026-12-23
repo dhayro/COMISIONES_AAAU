@@ -44,8 +44,6 @@ npm start                # desarrollo
 npm run build            # compilar para producción (carpeta build/)
 ```
 
-En el servidor Windows, `levantar-produccion.bat` levanta todo con pm2.
-
 ---
 
 ## 🔐 **FLUJO DE AUTENTICACIÓN**
